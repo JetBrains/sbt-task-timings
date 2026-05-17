@@ -1,0 +1,173 @@
+[info] Total time: 2606 ms
+[info]   root / Compile / compileIncremental                             : 1299 ms
+[info]   root / Test / compileIncremental                                :  606 ms
+[info]   root / scalaCompilerBridgeBinaryJar                             :  326 ms
+[info]   root / Test / executeTests                                      :  106 ms
+[info]   root / Compile / compile                                        :   90 ms
+[info]   TempScalaTest                                                   :   85 ms
+[info]   root / Test / loadedTestFrameworks                              :   32 ms
+[info]   root / update                                                   :   22 ms
+[info]   root / dependencyPositions                                      :   18 ms
+[info]   root / Test / testListeners                                     :   10 ms
+[info]   root / Test / definedTests                                      :    9 ms
+[info]   root / Test / dependencyClasspathFiles / outputFileStamps       :    7 ms
+[info]   root / Test / testLoader                                        :    4 ms
+[info]   root / Test / compile                                           :    4 ms
+[info]   root / Test / test / testListeners                              :    3 ms
+[info]   root / Test / unmanagedResources / allInputPathsAndAttributes   :    3 ms
+[info]   root / Runtime / unmanagedJars                                  :    3 ms
+[info]   root / scalaInstance                                            :    3 ms
+[info]   root / otherResolvers                                           :    3 ms
+[info]   root / Test / unmanagedJars                                     :    3 ms
+[info]   root / Compile / unmanagedJars                                  :    2 ms
+[info]   root / Test / unmanagedSources / allInputPathsAndAttributes     :    2 ms
+[info]   root / Test / copyResources                                     :    1 ms
+[info]   streams-manager                                                 :    1 ms
+[info]   root / Test / test                                              :    1 ms
+[info]   root / scalaCompilerBridgeScope / csrConfiguration              :    1 ms
+[info]   root / Compile / copyResources                                  :    1 ms
+[info]   root / Compile / unmanagedSources / allInputPathsAndAttributes  :    1 ms
+[info]   root / Test / internalDependencyClasspath                       :    1 ms
+[info]   root / Test / managedClasspath                                  :    1 ms
+[info]   root / Runtime / exportedProducts                               :    1 ms
+[info]   root / Compile / exportedProducts                               :    1 ms
+[info]   root / Compile / internalDependencyClasspath                    :    1 ms
+[info]   root / Compile / managedClasspath                               :    1 ms
+[info]   root / Test / exportedProducts                                  :    1 ms
+[info]   root / Test / compile / compilerReporter                        :    1 ms
+[info]   root / Test / unmanagedClasspath                                :    1 ms
+[info]   root / Test / unmanagedSources / inputFileStamps                :    0 ms
+[info]   root / Test / dependencyClasspath                               :    0 ms
+[info]   root / Compile / scalacOptions                                  :    0 ms
+[info]   root / Compile / unmanagedClasspath                             :    0 ms
+[info]   Global / compilers                                              :    0 ms
+[info]   root / Test / scalacOptions                                     :    0 ms
+[info]   root / Compile / incOptions                                     :    0 ms
+[info]   root / Compile / compile / compilerReporter                     :    0 ms
+[info]   root / Test / forkOptions                                       :    0 ms
+[info]   root / Test / externalDependencyClasspath                       :    0 ms
+[info]   root / Compile / dependencyClasspath                            :    0 ms
+[info]   root / Compile / compile / bspReporter                          :    0 ms
+[info]   root / Test / fullClasspath                                     :    0 ms
+[info]   root / Compile / externalDependencyClasspath                    :    0 ms
+[info]   root / Test / compile / bspReporter                             :    0 ms
+[info]   root / Test / unmanagedResources / inputFileStamps              :    0 ms
+[info]   root / Test / incOptions                                        :    0 ms
+[info]   root / auxiliaryClassFiles                                      :    0 ms
+[info]   root / csrRecursiveResolvers                                    :    0 ms
+[info]   root / csrProject                                               :    0 ms
+[info]   root / csrInterProjectDependencies                              :    0 ms
+[info]   state                                                           :    0 ms
+[info]   root / projectDescriptors                                       :    0 ms
+[info]   root / csrFallbackDependencies                                  :    0 ms
+[info]   root / Compile / unmanagedSources / inputFileStamps             :    0 ms
+[info]   root / csrConfiguration                                         :    0 ms
+[info]   root / Compile / unmanagedResources / allInputPathsAndAttributes:    0 ms
+[info]   root / ivyConfiguration                                         :    0 ms
+[info]   Global / testGrouping                                           :    0 ms
+[info]   root / moduleSettings                                           :    0 ms
+[info]   root / Test / dependencyClasspathFiles                          :    0 ms
+[info]   root / allDependencies                                          :    0 ms
+[info]   root / Test / discoveredSbtPlugins                              :    0 ms
+[info]   root / Compile / unmanagedResources / inputFileStamps           :    0 ms
+[info]   root / Test / test / testOptions                                :    0 ms
+[info]   root / Test / definedTestNames                                  :    0 ms
+[info]   root / Test / managedResources                                  :    0 ms
+[info]   root / ivySbt                                                   :    0 ms
+[info]   root / Compile / managedResources                               :    0 ms
+[info]   root / dependencyResolution                                     :    0 ms
+[info]   root / bootResolvers                                            :    0 ms
+[info]   root / Test / previousCompile                                   :    0 ms
+[info]   root / scalaCompilerBridgeScope / dependencyResolution          :    0 ms
+[info]   root / Compile / previousCompile                                :    0 ms
+[info]   root / Test / dependencyVirtualClasspath                        :    0 ms
+[info]   root / Test / compileSplit                                      :    0 ms
+[info]   root / Test / dependencyPicklePath                              :    0 ms
+[info]   root / Compile / compileSplit                                   :    0 ms
+[info]   root / Compile / compile / compileOptions                       :    0 ms
+[info]   root / Compile / classpathConfiguration                         :    0 ms
+[info]   root / Test / test / testExecution                              :    0 ms
+[info]   root / csrResolvers                                             :    0 ms
+[info]   root / Test / compileIncSetup                                   :    0 ms
+[info]   root / Runtime / classpathConfiguration                         :    0 ms
+[info]   root / Test / unmanagedSources                                  :    0 ms
+[info]   root / Compile / discoveredMainClasses                          :    0 ms
+[info]   root / scalaCompilerBridgeScope / csrResolvers                  :    0 ms
+[info]   root / ivyModule                                                :    0 ms
+[info]   root / credentials                                              :    0 ms
+[info]   root / transitiveUpdate                                         :    0 ms
+[info]   root / Compile / compileOutputs                                 :    0 ms
+[info]   root / Compile / dependencyPicklePath                           :    0 ms
+[info]   root / Test / compile / compileOptions                          :    0 ms
+[info]   root / Compile / compileIncSetup                                :    0 ms
+[info]   root / Compile / discoveredSbtPlugins                           :    0 ms
+[info]   root / fullResolvers                                            :    0 ms
+[info]   <anon-1e965426>                                                 :    0 ms
+[info]   root / Test / compileOutputs                                    :    0 ms
+[info]   Global / publishTo                                              :    0 ms
+[info]   root / allCredentials                                           :    0 ms
+[info]   root / Test / classpathConfiguration                            :    0 ms
+[info]   root / projectDependencies                                      :    0 ms
+[info]   root / Compile / managedSources                                 :    0 ms
+[info]   root / Compile / dependencyVirtualClasspath                     :    0 ms
+[info]   root / Test / products                                          :    0 ms
+[info]   Global / csrLogger                                              :    0 ms
+[info]   root / csrExtraProjects                                         :    0 ms
+[info]   root / Test / discoveredMainClasses                             :    0 ms
+[info]   root / Compile / products                                       :    0 ms
+[info]   root / externalResolvers                                        :    0 ms
+[info]   root / Test / compileScalaBackend                               :    0 ms
+[info]   root / Test / earlyCompileAnalysisFile                          :    0 ms
+[info]   root / Runtime / products                                       :    0 ms
+[info]   root / Compile / compileScalaBackend                            :    0 ms
+[info]   root / Test / managedSources                                    :    0 ms
+[info]   root / Test / sources                                           :    0 ms
+[info]   root / Compile / sources                                        :    0 ms
+[info]   root / projectResolver                                          :    0 ms
+[info]   root / Compile / resources                                      :    0 ms
+[info]   root / Test / resources                                         :    0 ms
+[info]   root / updateCacheName                                          :    0 ms
+[info]   root / Compile / unmanagedSources                               :    0 ms
+[info]   root / Test / classpathEntryDefinesClassVF                      :    0 ms
+[info]   root / Compile / compile / compileInputs                        :    0 ms
+[info]   root / Test / compileProgress                                   :    0 ms
+[info]   root / Test / compileAnalysisFilename                           :    0 ms
+[info]   Global / csrExtraCredentials                                    :    0 ms
+[info]   root / Compile / earlyCompileAnalysisFile                       :    0 ms
+[info]   root / Test / earlyOutputPing                                   :    0 ms
+[info]   ThisBuild / reusableStamper                                     :    0 ms
+[info]   ThisBuild / sourcePositionMappers                               :    0 ms
+[info]   root / Test / compile / compileInputs                           :    0 ms
+[info]   root / Compile / classpathEntryDefinesClassVF                   :    0 ms
+[info]   Global / extraIncOptions                                        :    0 ms
+[info]   root / Compile / compileAnalysisFilename                        :    0 ms
+[info]   root / Compile / compileProgress                                :    0 ms
+[info]   root / Compile / earlyOutputPing                                :    0 ms
+[info]   Global / incOptions                                             :    0 ms
+[info]   executionRoots                                                  :    0 ms
+[info]   root / Compile / compileOutputs / dynamicFileOutputs            :    0 ms
+[info]   root / Test / externalHooks                                     :    0 ms
+[info]   root / Test / compileAnalysisFile                               :    0 ms
+[info]   root / scalaCompilerBridgeDependencyResolution                  :    0 ms
+[info]   Global / managedFileStampCache                                  :    0 ms
+[info]   Global / credentials                                            :    0 ms
+[info]   Global / skip                                                   :    0 ms
+[info]   root / Compile / externalHooks                                  :    0 ms
+[info]   root / Compile / productDirectories                             :    0 ms
+[info]   root / Test / compileOutputs / dynamicFileOutputs               :    0 ms
+[info]   root / Test / unmanagedResources                                :    0 ms
+[info]   root / Compile / compileAnalysisFile                            :    0 ms
+[info]   Global / testListeners                                          :    0 ms
+[info]   root / update / unresolvedWarningConfiguration                  :    0 ms
+[info]   Global / javaOptions                                            :    0 ms
+[info]   Global / scalacOptions                                          :    0 ms
+[info]   Global / fileTreeView                                           :    0 ms
+[info]   Global / auxiliaryClassFiles                                    :    0 ms
+[info]   root / Test / productDirectories                                :    0 ms
+[info]   root / Compile / unmanagedResources                             :    0 ms
+[info]   Global / envVars                                                :    0 ms
+[info]   Global / testOptions                                            :    0 ms
+[info]   Global / javacOptions                                           :    0 ms
+[info]   root / Runtime / productDirectories                             :    0 ms
+[info]   root / Compile / manipulateBytecode                             :    0 ms
+[info]   root / Test / manipulateBytecode                                :    0 ms
