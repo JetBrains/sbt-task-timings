@@ -33,7 +33,8 @@ Example JSON output:
 ```json
 {
   "label": "Task Timing Summary",
-  "thresholdMs": 0,
+  "threshold": 0,
+  "unit": "ms",
   "entries": [
     {
       "name": "compile",
@@ -49,7 +50,7 @@ Example JSON output:
 }
 ```
 
-All timing values are in milliseconds.
+All timing values are in the configured unit (milliseconds by default). The `unit` field records which one.
 
 ## How it differs from sbt's built-in task timings
 
@@ -75,14 +76,26 @@ The aggregated statistics per task are:
 
 ## Configuration
 
-Filter out tasks below a duration threshold (in milliseconds) by setting:
+Filter out tasks below a duration threshold, and choose the time unit durations are reported and
+compared in:
 
 ```
--Dsbt.task.timings.threshold=<ms>
+-Dsbt.task.timings.unit=ns|us|ms|s    # default: ms
+-Dsbt.task.timings.threshold=<n>      # default: 0, expressed in the chosen unit
 ```
 
-The default threshold is `0`. Each task invocation is compared against the threshold individually before aggregation into label groups. Tasks whose duration in milliseconds is at or below the threshold are excluded. This matches sbt's native `-Dsbt.task.timings=true` filtering behavior.
-Note: with threshold `0`, tasks completing in under 1ms are excluded because integer division of nanoseconds to milliseconds yields `0`. Use a negative threshold (e.g., `-1`) to capture all tasks.
+Each task invocation's duration is first converted into the configured unit, then compared against
+the threshold individually before aggregation into label groups. Tasks whose duration (in that unit)
+is at or below the threshold are excluded. Both properties, and this convert-then-filter behavior,
+match sbt's native `-Dsbt.task.timings=true` reporting.
+
+For example, `-Dsbt.task.timings.unit=s -Dsbt.task.timings.threshold=1` keeps only tasks that took
+more than one second; `-Dsbt.task.timings.unit=ms -Dsbt.task.timings.threshold=1000` is equivalent.
+
+Note: conversion to the unit uses integer division, so a task shorter than one whole unit truncates
+to `0` and is excluded at the default threshold of `0` — e.g. with `unit=ms` a sub-millisecond task
+becomes `0 ms`, and with `unit=s` a 900 ms task becomes `0 s`. Use a negative threshold (e.g., `-1`)
+to capture all tasks regardless of unit.
 
 ## Current limitations
 sbt 2.x is not supported yet.

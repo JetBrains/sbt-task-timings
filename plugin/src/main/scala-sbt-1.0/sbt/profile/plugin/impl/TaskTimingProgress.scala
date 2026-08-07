@@ -19,8 +19,6 @@ import scala.util.Using
  */
 class TaskTimingProgress extends ExecuteProgress[Task] {
 
-  private val Threshold = SysProp.taskTimingsThreshold
-
   private val timings = new ConcurrentHashMap[Task[_], Timer]
   /**
    * Maps a dependency to the task that registered it. Populated at graph construction
@@ -67,14 +65,18 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
     private val startNanos: Long = System.nanoTime()
     private var endNanos: Long = 0L
 
-    def stop(): Unit =
-      endNanos = System.nanoTime()
+    def stop(): Unit = endNanos = System.nanoTime()
 
-    def durationMillis: Long =
-      durationNanos / 1000000L
-
-    private def durationNanos: Long = endNanos - startNanos
+    def durationNanos: Long = endNanos - startNanos
   }
+
+  /**
+   * Convert a nanosecond duration into the configured unit. Replicates
+   * sbt's own [[sbt.internal.TaskTimings]] `divide` method. The divider comes from
+   * [[sbt.internal.SysProp.taskTimingsUnit]]: ns=0, µs=3, ms=6, s=9.
+   */
+  private def divide(nanos: Long, divider: Int): Long =
+    (0 until divider).foldLeft(nanos)((acc, _) => acc / 10L)
 
   override def beforeWork(task: Task[_]): Unit = {
     timings.put(task, new Timer)
@@ -98,8 +100,8 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
 
   override def stop(): Unit = ()
 
-  private def timingsByName: mutable.Map[String, Stat] = {
-    // scoped key (e.g. "root / Compile / compile") -> total duration in ms
+  private def timingsByName(threshold: Long, divider: Int): mutable.Map[String, Stat] = {
+    // scoped key (e.g. "root / Compile / compile") -> total duration in nanoseconds
     val durationByKey = mutable.Map.empty[String, Long]
     // scoped key -> display label (e.g. "compile"), first-seen wins
     val labelByKey = mutable.Map.empty[String, String]
@@ -108,7 +110,7 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
     // Multiple Task objects can map to the same scoped key (anonymous sub-tasks
     // attributed to a named parent via anonOwners/calledBy), so we sum them.
     timings.forEach { (task, timing) =>
-      val duration = timing.durationMillis
+      val duration = timing.durationNanos
       val names = nameResolver.resolveNames(task)
       durationByKey(names.scopedKey) = durationByKey.getOrElse(names.scopedKey, 0L) + duration
       labelByKey.getOrElseUpdate(names.scopedKey, names.label)
@@ -118,7 +120,8 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
     val result = mutable.Map.empty[String, Stat]
 
     durationByKey
-      .filter { case (_, duration) => duration > Threshold }
+      .map { case (scopedKey, nanos) => scopedKey -> divide(nanos, divider) }
+      .filter { case (_, duration) => duration > threshold }
       .foreach { case (scopedKey, keyDuration) =>
         val label = labelByKey(scopedKey)
         val prev = result.getOrElse(label, Stat(0, 0L, 0L, Long.MaxValue, Long.MinValue))
@@ -138,8 +141,15 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
   }
 
   private def printSummary(): Unit = {
-    val data = timingsByName
-    if (data.isEmpty) return
+    val threshold = SysProp.taskTimingsThreshold
+    val (unit, divider) = SysProp.taskTimingsUnit
+
+    val data = timingsByName(threshold, divider)
+    if (data.isEmpty) {
+      logger.foreach(_.info(
+        s"[sbt-profile] No timing entries to report: all tasks were at or below the threshold of $threshold $unit."))
+      return
+    }
 
     val label = "Task Timing Summary"
     val sortedData = data.toSeq.sortBy { case (_, stat) => -stat.duration }
@@ -147,7 +157,7 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
     val outFile = new java.io.File(System.getProperty("java.io.tmpdir"), s"sbt-profile-${System.currentTimeMillis()}.json")
     val pw = new java.io.PrintWriter(outFile)
     try {
-      val report = TimingReport(label, Threshold, sortedData.map { case (n, s) => TimingEntry(n, s) })
+      val report = TimingReport(label, threshold, unit, sortedData.map { case (n, s) => TimingEntry(n, s) })
       pw.print(write(report, indent = 2))
     } finally {
       pw.close()
@@ -161,7 +171,7 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
   }
 }
 
-/** Aggregated timing statistics. All time fields are in milliseconds. */
+/** Aggregated timing statistics. All time fields are in the configured unit (milliseconds by default). */
 case class Stat(count: Int, duration: Long, avg: Long, min: Long, max: Long)
 object Stat {
   implicit val rw: ReadWriter[Stat] = macroRW
@@ -172,7 +182,11 @@ object TimingEntry {
   implicit val rw: ReadWriter[TimingEntry] = macroRW
 }
 
-case class TimingReport(label: String, thresholdMs: Long, entries: Seq[TimingEntry])
+/**
+ * @param threshold the duration threshold entries were filtered against, in `unit`
+ * @param unit      the time unit all durations in this report are expressed in (e.g. "ms", "sec")
+ */
+case class TimingReport(label: String, threshold: Long, unit: String, entries: Seq[TimingEntry])
 object TimingReport {
   implicit val rw: ReadWriter[TimingReport] = macroRW
 

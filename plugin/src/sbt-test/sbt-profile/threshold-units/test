@@ -1,0 +1,12 @@
+# Scenario 1 — unit=s, threshold=5:
+#   bigTask=20s -> 20 > 5 -> PRESENT ; smallTask=2s -> 2 <= 5 -> ABSENT
+> configSecondsT5
+> runTasks
+> verifySecondsScenario
+
+# Scenario 2 — same threshold number (5) but unit=ms:
+#   bigTask=20000ms and smallTask=2000ms are both > 5 -> BOTH PRESENT
+# Flipping only the unit changes smallTask's classification, proving the unit is honored.
+> configMillisT5
+> runTasks
+> verifyMillisScenario
