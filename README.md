@@ -6,6 +6,11 @@ An sbt plugin that profiles task execution times and writes a JSON timing report
 
 sbt-profile-plugin hooks into sbt's `ExecuteProgress` API to record per-task execution timings. It aggregates timing statistics (count, total duration, average, min, max) across all projects and commands, then writes a JSON report to a temporary file after each command completes.
 
+## Requirements
+
+- **JDK 11+**
+- **sbt 1.x** (sbt 2.x is not supported)
+
 ## Setup
 
 Add the plugin to `project/plugins.sbt`:
@@ -137,6 +142,3 @@ kept task shown in full, so its slices always sum back to its report row.
 Notes:
 - Trace timestamps are always in **microseconds** (the Chrome format's unit); the threshold's unit only
   decides which tasks are kept, not how they are displayed.
-
-## Current limitations
-sbt 2.x is not supported yet.

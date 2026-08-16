@@ -69,7 +69,7 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
    */
   private class Timer {
     val startNanos: Long = System.nanoTime()
-    val threadId: Long = Thread.currentThread().threadId()
+    val threadId: Long = Thread.currentThread().getId
     val threadName: String = Thread.currentThread().getName
     private var endNanos0: Long = 0L
     private var stopped0: Boolean = false

@@ -7,6 +7,8 @@ lazy val plugin = (project in file("plugin"))
   .enablePlugins(SbtPlugin)
   .settings(
     name := "sbt-profile-plugin",
+    scalacOptions ++= Seq("-release", "11"),
+    javacOptions ++= Seq("--release", "11"),
     // Maybe remove the upickle dependency, as it could cause compatibility issues.
     libraryDependencies += "com.lihaoyi" %% "upickle" % "4.4.3",
     libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.19" % Test,
