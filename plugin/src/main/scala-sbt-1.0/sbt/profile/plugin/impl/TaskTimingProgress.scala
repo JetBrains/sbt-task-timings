@@ -5,7 +5,9 @@ import sbt.internal.SysProp
 import sbt.internal.util.RMap
 import upickle.default.*
 
+import java.io.PrintWriter
 import java.util.concurrent.ConcurrentHashMap
+import scala.collection.JavaConverters.*
 import scala.collection.mutable
 import scala.io.Source
 import scala.util.Using
@@ -61,13 +63,25 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
 
   override def afterReady(task: Task[_]): Unit = ()
 
+  /**
+   * Records the timing of one task instance. Constructed in [[beforeWork]] on the executor thread
+   * that runs the task, so `threadId`/`threadName` identify that thread.
+   */
   private class Timer {
-    private val startNanos: Long = System.nanoTime()
-    private var endNanos: Long = 0L
+    val startNanos: Long = System.nanoTime()
+    val threadId: Long = Thread.currentThread().threadId()
+    val threadName: String = Thread.currentThread().getName
+    private var endNanos0: Long = 0L
+    private var stopped0: Boolean = false
 
-    def stop(): Unit = endNanos = System.nanoTime()
+    def stop(): Unit = {
+      endNanos0 = System.nanoTime()
+      stopped0 = true
+    }
 
-    def durationNanos: Long = endNanos - startNanos
+    def stopped: Boolean = stopped0
+    def endNanos: Long = endNanos0
+    def durationNanos: Long = endNanos0 - startNanos
   }
 
   /**
@@ -77,6 +91,29 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
    */
   private def divide(nanos: Long, divider: Int): Long =
     (0 until divider).foldLeft(nanos)((acc, _) => acc / 10L)
+
+  /** Whether `nanos`, converted to the configured unit is above the threshold. */
+  private def aboveThreshold(nanos: Long, threshold: Long, divider: Int): Boolean =
+    divide(nanos, divider) > threshold
+
+  /**
+   * Fold every stopped instance's duration into its owning scoped key. Multiple Task objects can map
+   * to the same scoped key (anonymous sub-tasks attributed to a named parent via [[anonOwners]]/[[calledBy]]), so we sum them.
+   */
+  private def scopedKeyAggregates: Seq[ScopedKeyAggregate] = {
+    val instances = timings.asScala.iterator.collect { case (task, timing) if timing.stopped =>
+      val names = nameResolver.resolveNames(task)
+      (names.scopedKey, names.label, timing.durationNanos)
+    }.toVector
+
+    // Group instances by scoped key.
+    val instancesByKey = instances.groupBy { case (scopedKey, _, _) => scopedKey }
+
+    // Sum durations per key
+    instancesByKey.map { case (scopedKey, rows) =>
+      ScopedKeyAggregate(scopedKey, label = rows.head._2, totalNanos = rows.map(_._3).sum)
+    }.toVector
+  }
 
   override def beforeWork(task: Task[_]): Unit = {
     timings.put(task, new Timer)
@@ -100,30 +137,15 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
 
   override def stop(): Unit = ()
 
-  private def timingsByName(threshold: Long, divider: Int): mutable.Map[String, Stat] = {
-    // scoped key (e.g. "root / Compile / compile") -> total duration in nanoseconds
-    val durationByKey = mutable.Map.empty[String, Long]
-    // scoped key -> display label (e.g. "compile"), first-seen wins
-    val labelByKey = mutable.Map.empty[String, String]
-
-    // Pass 1: fold all task durations into their owning scoped key.
-    // Multiple Task objects can map to the same scoped key (anonymous sub-tasks
-    // attributed to a named parent via anonOwners/calledBy), so we sum them.
-    timings.forEach { (task, timing) =>
-      val duration = timing.durationNanos
-      val names = nameResolver.resolveNames(task)
-      durationByKey(names.scopedKey) = durationByKey.getOrElse(names.scopedKey, 0L) + duration
-      labelByKey.getOrElseUpdate(names.scopedKey, names.label)
-    }
-
-    // Pass 2: aggregate per label across scoped keys and filter above threshold
+  private def timingsByName(aggregates: Seq[ScopedKeyAggregate], threshold: Long, divider: Int): Map[String, Stat] = {
+    // Aggregate per label across scoped keys and filter above threshold
     val result = mutable.Map.empty[String, Stat]
 
-    durationByKey
-      .map { case (scopedKey, nanos) => scopedKey -> divide(nanos, divider) }
-      .filter { case (_, duration) => duration > threshold }
-      .foreach { case (scopedKey, keyDuration) =>
-        val label = labelByKey(scopedKey)
+    aggregates
+      .filter(a => aboveThreshold(a.totalNanos, threshold, divider))
+      .foreach { a =>
+        val keyDuration = divide(a.totalNanos, divider)
+        val label = a.label
         val prev = result.getOrElse(label, Stat(0, 0L, 0L, Long.MaxValue, Long.MinValue))
         val newCount = prev.count + 1
         val newDuration = prev.duration + keyDuration
@@ -137,39 +159,113 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
         )
       }
 
-    result
+    result.toMap
   }
+
+  /**
+   * Select slices for the Chrome trace event file. An sbt scoped key is included when its summed duration is above
+   * the threshold — the same rule [[timingsByName]] uses — so the trace and the report always agree on which keys appear.
+   *
+   * Caveat (!): once a scoped key is included, ALL of its instances are emitted as slices, even
+   * sub-threshold ones. The aggregate report collapses a scoped key into a single row (summing every
+   * instance, including the anonymous sub-tasks attributed to it via [[anonOwners]]/[[calledBy]]),
+   * whereas the trace keeps those instances separate — so one scoped key can appear as several slices.
+   */
+  private def collectSlices(aggregates: Seq[ScopedKeyAggregate], threshold: Long, divider: Int): Seq[TraceSlice] = {
+    val qualifying = aggregates
+      .collect { case a if aboveThreshold(a.totalNanos, threshold, divider) => a.scopedKey }
+      .toSet
+
+    val slices = mutable.ArrayBuffer.empty[TraceSlice]
+    timings.forEach { (task, timer) =>
+      if (timer.stopped) {
+        val names = nameResolver.resolveNames(task)
+        if (qualifying.contains(names.scopedKey)) {
+          slices += TraceSlice(
+            name = names.label,
+            scopedKey = names.scopedKey,
+            tid = timer.threadId,
+            threadName = timer.threadName,
+            startNanos = timer.startNanos,
+            endNanos = timer.endNanos
+          )
+        }
+      }
+    }
+
+    slices
+  }
+
+  /**
+   * Write `content` to a file under the temp dir
+   * and expose its path via system property when [[isUnderScriptedTest]].
+   */
+  private def writeArtifact(content: String, artifact: Artifact): Unit = {
+    val outFile = new File(
+      System.getProperty("java.io.tmpdir"),
+      s"sbt-profile-${artifact.baseName}-${System.currentTimeMillis()}.json")
+    val pw = new PrintWriter(outFile)
+    try {
+      pw.print(content)
+    } finally {
+      pw.close()
+    }
+
+    if (isUnderScriptedTest) {
+      System.setProperty(artifact.scriptedPropKey, outFile.getAbsolutePath)
+    }
+    logger.foreach(_.info(s"[sbt-profile] ${artifact.logNoun} written to ${outFile.getAbsolutePath}"))
+  }
+
+  /**
+   * Whether we're running under a scripted test. The report/trace file paths are exposed via system
+   * properties only in that case, so tests can locate them.
+   */
+  private def isUnderScriptedTest: Boolean =
+    System.getProperty("sbt.scripted", "false") == "true"
 
   private def printSummary(): Unit = {
     val threshold = SysProp.taskTimingsThreshold
     val (unit, divider) = SysProp.taskTimingsUnit
 
-    val data = timingsByName(threshold, divider)
+    val aggregates = scopedKeyAggregates
+
+    // Write trace file
+    val slices = collectSlices(aggregates, threshold, divider)
+    if (slices.isEmpty) {
+      logger.foreach(_.info(
+        s"[sbt-profile] No trace entries to write: all tasks were at or below the threshold of $threshold $unit."))
+      return
+    }
+    val trace = ChromeTrace.build(slices)
+    writeArtifact(write(trace, indent = 2), Artifact.Trace)
+
+    val data = timingsByName(aggregates, threshold, divider)
     if (data.isEmpty) {
       logger.foreach(_.info(
         s"[sbt-profile] No timing entries to report: all tasks were at or below the threshold of $threshold $unit."))
       return
     }
 
-    val label = "Task Timing Summary"
+    // Write timing report
     val sortedData = data.toSeq.sortBy { case (_, stat) => -stat.duration }
-
-    val outFile = new java.io.File(System.getProperty("java.io.tmpdir"), s"sbt-profile-${System.currentTimeMillis()}.json")
-    val pw = new java.io.PrintWriter(outFile)
-    try {
-      val report = TimingReport(label, threshold, unit, sortedData.map { case (n, s) => TimingEntry(n, s) })
-      pw.print(write(report, indent = 2))
-    } finally {
-      pw.close()
-    }
-    // Only expose the report path via a system property under scripted tests, which
-    // read it to locate the generated report.
-    if (System.getProperty("sbt.scripted", "false") == "true") {
-      System.setProperty("sbt.profile.last.report", outFile.getAbsolutePath)
-    }
-    logger.foreach(_.info(s"[sbt-profile] Timing report written to ${outFile.getAbsolutePath}"))
+    val report = TimingReport(label = "Task Timing Summary", threshold, unit, sortedData.map { case (n, s) => TimingEntry(n, s) })
+    writeArtifact(write(report, indent = 2), Artifact.Report)
   }
 }
+
+/**
+ * A profiling output file kind. Single source of truth for each artifact's filename base, the noun
+ * used in the log line, and the system property that exposes its path under scripted tests.
+ */
+sealed abstract class Artifact(val baseName: String, val logNoun: String, val scriptedPropKey: String)
+object Artifact {
+  case object Trace  extends Artifact("trace", "Trace", "sbt.profile.last.trace")
+  case object Report extends Artifact("report", "Timing report", "sbt.profile.last.report")
+}
+
+/** A scoped key's aggregated timing: its scoped key, display label, and summed duration across all instances. */
+final case class ScopedKeyAggregate(scopedKey: String, label: String, totalNanos: Long)
 
 /** Aggregated timing statistics. All time fields are in the configured unit (milliseconds by default). */
 case class Stat(count: Int, duration: Long, avg: Long, min: Long, max: Long)

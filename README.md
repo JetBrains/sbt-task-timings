@@ -21,7 +21,7 @@ The plugin auto-activates on all projects. No `enablePlugins` call is needed.
 After each command, the plugin writes a JSON timing report to a temporary file and logs the path:
 
 ```
-[info] [sbt-profile] Timing report written to /tmp/sbt-profile-1718000000000.json
+[info] [sbt-profile] Timing report written to /tmp/sbt-profile-report-1718000000000.json
 ```
 
 During scripted tests, the file path is also exposed via the system property `sbt.profile.last.report`.
@@ -96,6 +96,47 @@ Note: conversion to the unit uses integer division, so a task shorter than one w
 to `0` and is excluded at the default threshold of `0` — e.g. with `unit=ms` a sub-millisecond task
 becomes `0 ms`, and with `unit=s` a 900 ms task becomes `0 s`. Use a negative threshold (e.g., `-1`)
 to capture all tasks regardless of unit.
+
+## Timeline trace (Chrome Trace Event Format)
+
+Alongside the aggregated timing report, the plugin writes a timeline trace in the
+[Chrome Trace Event Format](https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU):
+
+```
+[info] [sbt-profile] Trace written to /tmp/sbt-profile-trace-1718000000000.json
+```
+
+You can open this file in e.g., [ui.perfetto.dev](https://ui.perfetto.dev). Unlike the aggregate report, the trace shows each surviving task instance as its
+own slice, placed on the executor thread it ran on — so you can see real parallelism, gaps, and the
+critical path, not just totals. Each slice carries its fully qualified scoped key in `args.scopedKey`.
+
+### Why the same scoped task can appear as several slices
+
+The report and the trace show the same data in two different ways:
+
+- The **report** groups by task name (without scopes): where `count` is how many distinct scoped keys ran under that name.
+- The **trace** does no grouping — every run is its own slice. On top of that, sbt may run a single
+  scoped task as several internal tasks. For example, `Def.taskDyn { …; Def.task { … } }` runs as a
+  body and a continuation (plus a few tiny internal steps), all attributed to the same scoped key.
+  Such a task is a single row in the report, but appears as multiple slices in the trace — one per
+  internal task sbt actually ran.
+
+### Why slices below the threshold can still appear
+
+The threshold is applied per scoped key: a key qualifies based on the total time of all its slices
+added together, not on how long any single slice took. This is the same rule the report uses (see
+[Configuration](#configuration)):
+
+- A scoped key is kept **only if the sum of its slices**, in the chosen unit, is above the threshold.
+- Once a key is kept, **all of its slices are drawn — including small ones below the threshold.**
+
+So with e.g., `30 ms` threshold, a task whose slices total `40 ms` is kept — and you will still see its
+small `5 ms` and `2 ms` slices, because they belong to a key that already qualified. This keeps each
+kept task shown in full, so its slices always sum back to its report row.
+
+Notes:
+- Trace timestamps are always in **microseconds** (the Chrome format's unit); the threshold's unit only
+  decides which tasks are kept, not how they are displayed.
 
 ## Current limitations
 sbt 2.x is not supported yet.

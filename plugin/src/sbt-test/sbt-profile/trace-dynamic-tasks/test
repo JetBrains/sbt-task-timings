@@ -1,0 +1,5 @@
+# Runs with threshold=-1, so every instance is a slice. A Def.taskDyn scoped key runs as a
+# body + continuation (plus sub-ms plumbing), so it appears as multiple slices in the trace while
+# the aggregate report collapses it to a single row (count=1).
+> runIt
+> verifyDynamicTasks

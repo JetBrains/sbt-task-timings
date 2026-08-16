@@ -1,0 +1,12 @@
+{
+  "entries": [
+    {
+      "scopedKey": "root / anchorTask",
+      "name": "anchortask",
+      "occurrences": 1,
+      "durationsMs": [
+        200.0
+      ]
+    }
+  ]
+}

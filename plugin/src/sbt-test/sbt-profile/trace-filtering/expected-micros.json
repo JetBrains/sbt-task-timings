@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "scopedKey": "root / anchorTask",
+      "name": "anchortask",
+      "occurrences": 1,
+      "durationsMs": [
+        200.0
+      ]
+    },
+    {
+      "scopedKey": "root / flipTask",
+      "name": "fliptask",
+      "occurrences": 1,
+      "durationsMs": [
+        50.0
+      ]
+    }
+  ]
+}

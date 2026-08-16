@@ -1,4 +1,4 @@
-ThisBuild / version      := "0.38-SNAPSHOT"
+ThisBuild / version      := "0.1-SNAPSHOT"
 ThisBuild / organization := "io.github.azdrojowa123"
 
 ThisBuild / scalaVersion := "2.12.21"
@@ -9,6 +9,7 @@ lazy val plugin = (project in file("plugin"))
     name := "sbt-profile-plugin",
     // Maybe remove the upickle dependency, as it could cause compatibility issues.
     libraryDependencies += "com.lihaoyi" %% "upickle" % "4.4.3",
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.19" % Test,
     scriptedLaunchOpts := {
       scriptedLaunchOpts.value ++ Seq(
         "-Xmx1024M",

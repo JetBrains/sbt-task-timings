@@ -1,0 +1,7 @@
+# threshold = 100, unit=ms: per-key SUM gating.
+#   run:    runSumGate -> sumGateDyn (taskDyn: 150ms body + 50ms continuation, one scoped key)
+#   kept:   ALL sumGateDyn instances — the key sums ~200ms > 100, so the 50ms continuation (below
+#           the threshold on its own) is kept too, not just the 150ms body
+> config
+> runSumGate
+> verifySumGate

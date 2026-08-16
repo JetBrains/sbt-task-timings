@@ -1,0 +1,13 @@
+# Scenario 1 — threshold = 100, unit=us: flipTask is classified ABOVE it.
+#   run:    runUnit -> flipTask (50ms) + anchorTask (200ms)
+#   kept:   flipTask (50ms) and anchorTask (200ms)
+> configMicros
+> runUnit
+> verifyMicrosKeepsFlip
+
+# Scenario 2 — threshold = 100, unit=ms: flipTask flips to BELOW it.
+#   run:    runUnit -> flipTask (50ms) + anchorTask (200ms)
+#   kept:   anchorTask (200ms)
+> configMillis
+> runUnit
+> verifyMillisDropsFlip
