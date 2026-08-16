@@ -224,6 +224,10 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
   private def isUnderScriptedTest: Boolean =
     System.getProperty("sbt.scripted", "false") == "true"
 
+  /** Whether the Chrome trace file should be written. Disable with `-Dsbt.profile.trace=false`. */
+  private def isTraceEnabled: Boolean =
+    System.getProperty("sbt.profile.trace", "true").toBoolean
+
   private def printSummary(): Unit = {
     val threshold = SysProp.taskTimingsThreshold
     val (unit, divider) = SysProp.taskTimingsUnit
@@ -231,14 +235,16 @@ class TaskTimingProgress extends ExecuteProgress[Task] {
     val aggregates = scopedKeyAggregates
 
     // Write trace file
-    val slices = collectSlices(aggregates, threshold, divider)
-    if (slices.isEmpty) {
-      logger.foreach(_.info(
-        s"[sbt-profile] No trace entries to write: all tasks were at or below the threshold of $threshold $unit."))
-      return
+    if (isTraceEnabled) {
+      val slices = collectSlices(aggregates, threshold, divider)
+      if (slices.isEmpty) {
+        logger.foreach(_.info(
+          s"[sbt-profile] No trace entries to write: all tasks were at or below the threshold of $threshold $unit."))
+      } else {
+        val trace = ChromeTrace.build(slices)
+        writeArtifact(write(trace, indent = 2), Artifact.Trace)
+      }
     }
-    val trace = ChromeTrace.build(slices)
-    writeArtifact(write(trace, indent = 2), Artifact.Trace)
 
     val data = timingsByName(aggregates, threshold, divider)
     if (data.isEmpty) {

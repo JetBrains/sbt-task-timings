@@ -87,6 +87,7 @@ compared in:
 ```
 -Dsbt.task.timings.unit=ns|us|ms|s    # default: ms
 -Dsbt.task.timings.threshold=<n>      # default: 0, expressed in the chosen unit
+-Dsbt.profile.trace=true|false        # default: true; set false to skip the timeline trace file
 ```
 
 Each task invocation's duration is first converted into the configured unit, then compared against
@@ -114,6 +115,9 @@ Alongside the aggregated timing report, the plugin writes a timeline trace in th
 You can open this file in e.g., [ui.perfetto.dev](https://ui.perfetto.dev). Unlike the aggregate report, the trace shows each surviving task instance as its
 own slice, placed on the executor thread it ran on — so you can see real parallelism, gaps, and the
 critical path, not just totals. Each slice carries its fully qualified scoped key in `args.scopedKey`.
+
+The trace is written by default. To skip it (and only get the timing report), set
+`-Dsbt.profile.trace=false`.
 
 ### Why the same scoped task can appear as several slices
 
