@@ -1,11 +1,17 @@
 ThisBuild / scalaVersion := "2.12.20"
 
-val bigTask               = taskKey[Unit]("A long task (20s), well above any threshold we test")
-val smallTask             = taskKey[Unit]("A short task (2s) whose inclusion depends on the unit/threshold")
-val runTasks              = taskKey[Unit]("Runs both profiled tasks so the plugin writes a report")
+// Each scenario gets its own task keys AND distinct sleep constants: sbt 2's task cache is
+// content-addressed, so a re-run of the same key - or even a new key with a byte-identical
+// body - becomes a disk-cache hit that skips the Thread.sleep work.
+val bigTaskSec            = taskKey[Unit]("Scenario 1: a long task (20s), well above any threshold we test")
+val smallTaskSec          = taskKey[Unit]("Scenario 1: a short task (2s) whose inclusion depends on the unit/threshold")
+val runTasksSec           = taskKey[Unit]("Scenario 1: runs both profiled tasks so the plugin writes a report")
+val bigTaskMs             = taskKey[Unit]("Scenario 2: a long task (21s), well above any threshold we test")
+val smallTaskMs           = taskKey[Unit]("Scenario 2: a short task (2.1s) whose inclusion depends on the unit/threshold")
+val runTasksMs            = taskKey[Unit]("Scenario 2: runs both profiled tasks so the plugin writes a report")
 val configSecondsT5       = taskKey[Unit]("Set sbt.task.timings.unit=s, threshold=5")
 val configMillisT5        = taskKey[Unit]("Set sbt.task.timings.unit=ms, threshold=5")
-val verifySecondsScenario = taskKey[Unit]("unit=s, threshold=5: bigTask present, smallTask excluded")
+val verifySecondsScenario = taskKey[Unit]("unit=s, threshold=5: bigTaskSec present, smallTaskSec excluded")
 val verifyMillisScenario  = taskKey[Unit]("unit=ms, threshold=5: both tasks present")
 
 
@@ -56,12 +62,18 @@ def assertReport(
 
 lazy val root = (project in file("."))
   .settings(
-    bigTask   := { Thread.sleep(20000) },
-    smallTask := { Thread.sleep(2000) },
+    bigTaskSec   := { Thread.sleep(20000) },
+    smallTaskSec := { Thread.sleep(2000) },
+    bigTaskMs    := { Thread.sleep(21000) },
+    smallTaskMs  := { Thread.sleep(2100) },
 
-    runTasks := {
-      bigTask.value
-      smallTask.value
+    runTasksSec := {
+      bigTaskSec.value
+      smallTaskSec.value
+    },
+    runTasksMs := {
+      bigTaskMs.value
+      smallTaskMs.value
     },
 
     // The plugin reads the unit/threshold fresh at report time, so setting them via a task
@@ -75,20 +87,20 @@ lazy val root = (project in file("."))
       System.setProperty("sbt.task.timings.threshold", "5")
     },
 
-    // unit=s, threshold=5: bigTask=20s > 5 (present), smallTask=2s <= 5 (excluded).
+    // unit=s, threshold=5: bigTaskSec=20s > 5 (present), smallTaskSec=2s <= 5 (excluded).
     verifySecondsScenario := assertReport(
       streams.value.log,
       expectedUnit = "sec",
-      present = Seq("bigtask"),
-      absent = Seq("smalltask")
+      present = Seq("bigtasksec"),
+      absent = Seq("smalltasksec")
     ),
 
-    // unit=ms, threshold=5: bigTask=20000ms and smallTask=2000ms are both > 5 (present).
-    // Same threshold number as above but a different unit flips smallTask's classification.
+    // unit=ms, threshold=5: bigTaskMs=21000ms and smallTaskMs=2100ms are both > 5 (present).
+    // Same threshold number as above but a different unit flips the small task's classification.
     verifyMillisScenario := assertReport(
       streams.value.log,
       expectedUnit = "ms",
-      present = Seq("bigtask", "smalltask"),
+      present = Seq("bigtaskms", "smalltaskms"),
       absent = Seq.empty
     )
   )

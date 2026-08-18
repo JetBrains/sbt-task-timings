@@ -46,6 +46,7 @@ lazy val root = (project in file("."))
     runSumGate := { sumGateDyn.value },
 
     verifySumGate := verifyTrace(
-      streams.value.log, baseDirectory.value, "verifySumGate", "expected-trace.json"
+      streams.value.log, baseDirectory.value, "verifySumGate",
+      if (sbtVersion.value.startsWith("1.")) "expected-trace.json" else "expected-trace-sbt2.json"
     )
   )

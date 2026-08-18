@@ -1,12 +1,21 @@
 ThisBuild / scalaVersion := "2.12.20"
 
-val flipTask            = taskKey[Unit]("A 50ms task whose trace inclusion depends on the unit")
-val anchorTask          = taskKey[Unit]("A 200ms task that survives both unit configs (positive control)")
-val runUnit             = taskKey[Unit]("Entry point that triggers flipTask and anchorTask")
-val configMicros        = taskKey[Unit]("Set sbt.task.timings.unit=us, threshold=100")
-val configMillis        = taskKey[Unit]("Set sbt.task.timings.unit=ms, threshold=100")
-val verifyMicrosKeepsFlip = taskKey[Unit]("unit=us, threshold=100: flipTask (50ms=50000us) KEPT, anchorTask kept")
-val verifyMillisDropsFlip = taskKey[Unit]("unit=ms, threshold=100: flipTask (50ms=50) DROPPED, anchorTask kept")
+// Each scenario gets its own task keys AND distinct sleep constants: sbt 2's task cache is
+// content-addressed, so a re-run of the same key or even a new key with a byte-identical
+// body becomes a disk-cache hit that skips the Thread.sleep work.
+val flipTaskUs            = taskKey[Unit]("Scenario 1: a 50ms task whose trace inclusion depends on the unit")
+val anchorTaskUs          = taskKey[Unit]("Scenario 1: a 200ms task that survives both unit configs (positive control)")
+val runUnitUs             = taskKey[Unit]("Scenario 1: entry point that triggers flipTaskUs and anchorTaskUs")
+val flipTaskMs            = taskKey[Unit]("Scenario 2: a 60ms task whose trace inclusion depends on the unit")
+val anchorTaskMs          = taskKey[Unit]("Scenario 2: a 210ms task that survives both unit configs (positive control)")
+val runUnitMs             = taskKey[Unit]("Scenario 2: entry point that triggers flipTaskMs and anchorTaskMs")
+val configMicros          = taskKey[Unit]("Set sbt.task.timings.unit=us, threshold=100")
+val configMillis          = taskKey[Unit]("Set sbt.task.timings.unit=ms, threshold=100")
+val verifyMicrosKeepsFlip = taskKey[Unit]("unit=us, threshold=100: flipTaskUs (50ms=50000us) KEPT, anchorTaskUs kept")
+val verifyMillisDropsFlip = taskKey[Unit]("unit=ms, threshold=100: flipTaskMs (60ms=60) DROPPED, anchorTaskMs kept")
+
+def expectedFileName(base: String, sbtV: String): String =
+  if (sbtV.startsWith("1.")) s"$base.json" else s"$base-sbt2.json"
 
 // Verify the latest trace against a committed expected file. `strict` forbids unexpected scoped keys.
 def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expectedFile: String, strict: Boolean): Unit = {
@@ -34,11 +43,18 @@ def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expect
 
 lazy val root = (project in file("."))
   .settings(
-    flipTask   := { Thread.sleep(50) },
-    anchorTask := { Thread.sleep(200) },
-    runUnit := {
-      flipTask.value
-      anchorTask.value
+    flipTaskUs   := { Thread.sleep(50) },
+    anchorTaskUs := { Thread.sleep(200) },
+    runUnitUs := {
+      flipTaskUs.value
+      anchorTaskUs.value
+    },
+
+    flipTaskMs   := { Thread.sleep(60) },
+    anchorTaskMs := { Thread.sleep(210) },
+    runUnitMs := {
+      flipTaskMs.value
+      anchorTaskMs.value
     },
 
     configMicros := {
@@ -50,10 +66,12 @@ lazy val root = (project in file("."))
       System.setProperty("sbt.task.timings.threshold", "100")
     },
 
-    // non-strict: at unit=us fine plumbing also survives, so only assert flipTask + anchorTask kept.
+    // non-strict: at unit=us fine plumbing also survives, so only assert flipTaskUs + anchorTaskUs kept.
     verifyMicrosKeepsFlip := verifyTrace(
-      streams.value.log, baseDirectory.value, "verifyMicrosKeepsFlip", "expected-micros.json", strict = false),
+      streams.value.log, baseDirectory.value, "verifyMicrosKeepsFlip",
+      expectedFileName("expected-micros", sbtVersion.value), strict = false),
 
     verifyMillisDropsFlip := verifyTrace(
-      streams.value.log, baseDirectory.value, "verifyMillisDropsFlip", "expected-millis.json", strict = true)
+      streams.value.log, baseDirectory.value, "verifyMillisDropsFlip",
+      expectedFileName("expected-millis", sbtVersion.value), strict = true)
   )

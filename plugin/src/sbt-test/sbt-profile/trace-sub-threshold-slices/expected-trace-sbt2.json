@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "scopedKey": "root / sumGateDyn",
+      "name": "sumgatedyn",
+      "occurrences": 5,
+      "durationsMs": [
+        0.0,
+        0.0,
+        0.0,
+        50.0,
+        150.0
+      ]
+    }
+  ]
+}

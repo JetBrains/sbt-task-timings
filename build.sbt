@@ -3,12 +3,29 @@ ThisBuild / organization := "io.github.azdrojowa123"
 
 ThisBuild / scalaVersion := "2.12.21"
 
+val scala212 = "2.12.21"
+val scala3   = "3.8.4"
+
 lazy val plugin = (project in file("plugin"))
   .enablePlugins(SbtPlugin)
   .settings(
     name := "sbt-profile-plugin",
-    scalacOptions ++= Seq("-release", "11"),
-    javacOptions ++= Seq("--release", "11"),
+    crossScalaVersions := Seq(scala212, scala3),
+    pluginCrossBuild / sbtVersion := {
+      scalaBinaryVersion.value match {
+        case "2.12" => "1.12.11"
+        case _      => "2.0.6"
+      }
+    },
+    // sbt 1.x artifacts stay JDK 11 compatible; sbt 2.x jars are JDK-17 bytecode.
+    scalacOptions ++= (scalaBinaryVersion.value match {
+      case "2.12" => Seq("-release", "11")
+      case _      => Seq("-release", "17")
+    }),
+    javacOptions ++= (scalaBinaryVersion.value match {
+      case "2.12" => Seq("--release", "11")
+      case _      => Seq("--release", "17")
+    }),
     // Maybe remove the upickle dependency, as it could cause compatibility issues.
     libraryDependencies += "com.lihaoyi" %% "upickle" % "4.4.3",
     libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.19" % Test,

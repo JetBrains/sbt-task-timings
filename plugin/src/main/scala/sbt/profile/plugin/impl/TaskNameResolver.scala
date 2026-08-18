@@ -2,34 +2,35 @@ package sbt.profile.plugin.impl
 
 import sbt.*
 import sbt.Def.{ScopedKey, withColor}
-import sbt.Keys.taskDefinitionKey
 
 import java.util.concurrent.ConcurrentHashMap
 
+/** A task's resolved display names: the short label and the fully qualified scoped key. */
 case class ResolvedNames(label: String, scopedKey: String)
-
-object TaskName {
-
-  /** The scoped key a task was derived from, or `None` for a genuinely anonymous task. */
-  def transformNode(node: Task[_]): Option[ScopedKey[_]] =
-    node.info.attributes get taskDefinitionKey
-}
 
 /**
  * Resolves both the short display label and the fully qualified scoped key for a task (with caching).
  *
- * @see [[TaskTimingProgress#anonOwners]]
- * @see [[TaskTimingProgress#calledBy]]
+ * `Node` is the executor's task-node type (`Task[?]` on sbt 1, `TaskId[?]`on sbt 2).
+ *
+ * Anonymous tasks resolve to a named parent by walking the `anonOwners`/`calledBy` chains.
+ *
+ * @param anonOwners       maps an anonymous dependency to the task that registered it
+ * @param calledBy         maps a runtime-spawned continuation (`Def.taskDyn`) to the task that produced it
+ * @param definedName      the task's explicit name, if any
+ * @param definedScopedKey the scoped key the task was derived from, or `None` for a genuinely anonymous task
  */
-class TaskNameResolver(
-    anonOwners: ConcurrentHashMap[Task[_], Task[_]],
-    calledBy: ConcurrentHashMap[Task[_], Task[_]]
+class TaskNameResolver[Node <: AnyRef](
+    anonOwners: ConcurrentHashMap[Node, Node],
+    calledBy: ConcurrentHashMap[Node, Node],
+    definedName: Node => Option[String],
+    definedScopedKey: Node => Option[ScopedKey[?]]
 ) {
-  private val cache = new ConcurrentHashMap[Task[_], ResolvedNames]()
+  private val cache = new ConcurrentHashMap[Node, ResolvedNames]()
 
   def clear(): Unit = cache.clear()
 
-  def resolveNames(task: Task[_]): ResolvedNames = {
+  def resolveNames(task: Node): ResolvedNames = {
     val cached = cache.get(task)
     if (cached != null) return cached
 
@@ -38,9 +39,9 @@ class TaskNameResolver(
     cache.getOrDefault(task, names)
   }
 
-  private def resolveNames0(task: Task[_]): ResolvedNames = {
-    val scopedKeyOpt = TaskName.transformNode(task)
-    val nameOpt = task.info.name
+  private def resolveNames0(task: Node): ResolvedNames = {
+    val scopedKeyOpt = definedScopedKey(task)
+    val nameOpt = definedName(task)
 
     nameOpt match {
       case Some(n) => ResolvedNames(n, n)
@@ -58,10 +59,10 @@ class TaskNameResolver(
     }
   }
 
-  private def anonymousName(node: Task[_]): String =
+  private def anonymousName(node: Node): String =
     "<anon-" + System.identityHashCode(node).toHexString + ">"
 
-  private def showScopedKey(key: ScopedKey[_]): String = {
+  private def showScopedKey(key: ScopedKey[?]): String = {
     def displayShort(project: Reference): String = {
       val trailing = " /"
       project match {

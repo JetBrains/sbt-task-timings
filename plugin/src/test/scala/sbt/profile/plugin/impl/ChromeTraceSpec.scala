@@ -8,10 +8,10 @@ class ChromeTraceSpec extends AnyFunSuite {
   private val Millis = 1000000L // nanos per millisecond
 
   private def sliceEvents(trace: ujson.Value): Seq[ujson.Value] =
-    trace("traceEvents").arr.filter(_("ph").str == "X")
+    trace("traceEvents").arr.filter(_("ph").str == "X").toSeq
 
   private def metaEvents(trace: ujson.Value): Seq[ujson.Value] =
-    trace("traceEvents").arr.filter(_("ph").str == "M")
+    trace("traceEvents").arr.filter(_("ph").str == "M").toSeq
 
   // Tasks are timed with a clock that doesn't start at 0. The trace should instead start at the
   // first task (ts=0) and keep later tasks at their real gap (here 5ms).

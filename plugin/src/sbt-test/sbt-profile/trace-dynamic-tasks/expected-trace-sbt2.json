@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "scopedKey": "root / dynTask",
+      "name": "dyntask",
+      "occurrences": 5,
+      "durationsMs": [
+        0.0,
+        0.0,
+        0.0,
+        50.0,
+        50.0
+      ]
+    },
+    {
+      "scopedKey": "root / runIt",
+      "name": "runit",
+      "occurrences": 2,
+      "durationsMs": [
+        0.0,
+        20.0
+      ]
+    }
+  ]
+}

@@ -35,12 +35,14 @@ lazy val root = (project in file("."))
 
       val actual = TraceCompare.fromTraceFile(traceFile)
 
-      val expected = TraceCompare.readExpected(new java.io.File(baseDir, "expected-trace.json"))
+      val expectedFile =
+        if (sbtVersion.value.startsWith("1.")) "expected-trace.json" else "expected-trace-sbt2.json"
+      val expected = TraceCompare.readExpected(new java.io.File(baseDir, expectedFile))
       val diffs = TraceCompare.diff(expected, actual)
 
       if (diffs.nonEmpty) {
         diffs.foreach(d => log.error(s"[verifyDynamicTasks] $d"))
-        fail(s"FAILED with ${diffs.size} diff(s) against expected-trace.json: ${diffs.mkString("; ")}")
+        fail(s"FAILED with ${diffs.size} diff(s) against $expectedFile: ${diffs.mkString("; ")}")
       } else {
         log.info("[verifyDynamicTasks] PASSED - trace matches the expected file")
       }
