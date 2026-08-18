@@ -1,10 +1,19 @@
 # sbt-profile-plugin
 
-An sbt plugin that profiles task execution times and writes a JSON timing report.
+An sbt plugin that profiles task execution times and writes two outputs after each command: an
+aggregated JSON timing report and a timeline trace in Chrome Trace Event Format.
 
 ## What it does
 
-sbt-profile-plugin hooks into sbt's `ExecuteProgress` API to record per-task execution timings. It aggregates timing statistics (count, total duration, average, min, max) across all projects and commands, then writes a JSON report to a temporary file after each command completes.
+sbt-profile-plugin hooks into sbt's `ExecuteProgress` API to record per-task execution timings.
+From one recording it produces two complementary views, written to temporary files after each
+command completes:
+
+- an **aggregated timing report** (JSON) — timing statistics (count, total duration, average, min,
+  max) per task, across all projects and commands — see [Aggregated timing report](#aggregated-timing-report);
+- a **timeline trace** (Chrome Trace Event Format) — every task run drawn on the executor thread it
+  ran on, for inspecting parallelism and bottlenecks in a trace viewer — see
+  [Timeline trace](#timeline-trace-chrome-trace-event-format).
 
 ## Requirements
 
@@ -30,17 +39,13 @@ addSbtPlugin("io.github.azdrojowa123" % "sbt-profile-plugin" % "<version>")
 
 The plugin auto-activates on all projects. No `enablePlugins` call is needed.
 
-## Output
+## Aggregated timing report
 
-After each command, the plugin writes a JSON timing report to a temporary file and logs the path:
+After each command, the plugin writes the aggregated report to a temporary file and logs the path:
 
 ```
 [info] [sbt-profile] Timing report written to /tmp/sbt-profile-report-1718000000000.json
 ```
-
-During scripted tests, the file path is also exposed via the system property `sbt.profile.last.report`.
-This is only set when the plugin detects sbt's built-in `sbt.scripted` flag (which the scripted test
-runner sets to `true` in the forked test JVM); it is intentionally not set in normal production runs.
 
 Example JSON output:
 
@@ -83,15 +88,15 @@ sbt's native `-Dsbt.task.timings=true` reports every scoped task invocation sepa
 In complex tasks this produces hundreds of lines, making it hard to spot actual bottlenecks. sbt-profile-plugin groups all scoped invocations of the same task under a single label (e.g. all `root / Compile / compile`, `root / Test / compile`, `sub / Compile / compile` are merged into one `compile` entry). This gives a compact summary focused on which tasks are expensive, not which scope they ran in.
 
 The aggregated statistics per task are:
-- **count** -- number of distinct scoped keys that resolved to this task label (e.g. `root / Compile / compile` and `root / Test / compile` are two scoped keys both labelled `compile`)
-- **duration** -- total wall-clock time across all scoped keys (sum)
-- **avg** -- average duration per scoped key (`duration / count`)
-- **min / max** -- shortest and longest scoped-key duration (where each scoped key's duration is the sum of all internal `Task` object times attributed to it)
+- **count** - number of distinct scoped keys that resolved to this task label (e.g. `root / Compile / compile` and `root / Test / compile` are two scoped keys both labelled `compile`)
+- **duration** - total wall-clock time across all scoped keys (sum)
+- **avg** - average duration per scoped key (`duration / count`)
+- **min / max** - shortest and longest scoped-key duration (where each scoped key's duration is the sum of all internal `Task` object times attributed to it)
 
 ## Configuration
 
-Filter out tasks below a duration threshold, and choose the time unit durations are reported and
-compared in:
+Filter out tasks below a duration threshold, choose the time unit durations are reported and
+compared in, and toggle the timeline trace file. The unit and threshold apply to both outputs:
 
 ```
 -Dsbt.task.timings.unit=ns|us|ms|s    # default: ms
@@ -121,23 +126,19 @@ Alongside the aggregated timing report, the plugin writes a timeline trace in th
 [info] [sbt-profile] Trace written to /tmp/sbt-profile-trace-1718000000000.json
 ```
 
-You can open this file in e.g., [ui.perfetto.dev](https://ui.perfetto.dev). Unlike the aggregate report, the trace shows each surviving task instance as its
-own slice, placed on the executor thread it ran on — so you can see real parallelism, gaps, and the
-critical path, not just totals. Each slice carries its fully qualified scoped key in `args.scopedKey`.
+You can open this file in a trace viewer, e.g. [ui.perfetto.dev](https://ui.perfetto.dev). It shows the
+build as a timeline: time runs left to right, and each row is one of sbt's executor threads. Every box
+on a row is one unit of work — a **slice** in trace-viewer terms — drawn on the thread it ran on.
+
+One slice is not one scoped task like `root / Compile / compile`. To run a single scoped task, sbt may
+create several internal tasks — e.g. `Def.taskDyn { …; Def.task { … } }` runs as a body plus a
+continuation, plus a few tiny internal steps. Each of those internal runs is drawn as its own slice,
+and they all carry the same fully qualified scoped key in `args.scopedKey`. So one scoped task often
+appears as several slices — that's expected, and it's what lets the trace show real parallelism, gaps,
+and the critical path instead of the report's totals.
 
 The trace is written by default. To skip it (and only get the timing report), set
 `-Dsbt.profile.trace=false`.
-
-### Why the same scoped task can appear as several slices
-
-The report and the trace show the same data in two different ways:
-
-- The **report** groups by task name (without scopes): where `count` is how many distinct scoped keys ran under that name.
-- The **trace** does no grouping — every run is its own slice. On top of that, sbt may run a single
-  scoped task as several internal tasks. For example, `Def.taskDyn { …; Def.task { … } }` runs as a
-  body and a continuation (plus a few tiny internal steps), all attributed to the same scoped key.
-  Such a task is a single row in the report, but appears as multiple slices in the trace — one per
-  internal task sbt actually ran.
 
 ### Why slices below the threshold can still appear
 
