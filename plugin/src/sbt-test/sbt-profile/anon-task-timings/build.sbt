@@ -4,7 +4,7 @@ ThisBuild / scalaVersion := "2.12.20"
 val dynTask      = taskKey[Unit]("A task using Def.taskDyn to create anonymous continuations")
 val plainTask    = taskKey[Unit]("A plain task for baseline comparison")
 val triggerAll   = taskKey[Unit]("Top-level task that triggers the full graph")
-val verifyTimings = taskKey[Unit]("Verify the timing report against expected durations")
+val verifyTimings = taskKey[Unit]("Verify the timing report against expected-timings.json")
 
 // sub project – single scoped dynTask + plainTask
 lazy val sub = (project in file("sub"))
@@ -21,7 +21,9 @@ lazy val sub = (project in file("sub"))
 lazy val root = (project in file("."))
   .aggregate(sub)
   .settings(
-    // Two scoped dynTask variants in root
+    // Two scoped dynTask variants in root. Expected durations in expected-timings.json:
+    //   dyntask   count=3, duration=330ms (180+100+50), min=50, max=180
+    //   plaintask count=2, duration=200ms (120+80)
     Compile / dynTask := Def.taskDyn {
       Thread.sleep(100)
       Def.task { Thread.sleep(80) }
@@ -45,6 +47,7 @@ lazy val root = (project in file("."))
 
     verifyTimings := {
       val log = streams.value.log
+      val baseDir = baseDirectory.value
 
       // sbt does not print a bare sys.error message inline (it's deferred to `last`), so always
       // log the reason first — log output is forwarded to the scripted console.
@@ -57,63 +60,19 @@ lazy val root = (project in file("."))
       if (!sys.props.contains(propKey))
         fail(s"System property '$propKey' is not set. Did you run triggerAll first?")
 
-      val reportPath = sys.props(propKey)
-      val reportFile = new java.io.File(reportPath)
-      if (!reportFile.exists()) fail(s"Report file does not exist: $reportPath")
+      val reportFile = new java.io.File(sys.props(propKey))
+      if (!reportFile.exists()) fail(s"Report file does not exist: ${reportFile.getAbsolutePath}")
 
       val report = sbt.profile.plugin.impl.TimingReport.read(reportFile)
-
-      if (report.entries.isEmpty) fail(s"No entries found in timing report: $reportPath")
+      if (report.entries.isEmpty) fail(s"No entries found in timing report: ${reportFile.getAbsolutePath}")
       log.info(s"[verifyTimings] Parsed ${report.entries.size} entries from plugin report.")
 
-      // Assertion 1: No <anon-...> entries with non-trivial duration — continuation tasks must be
-      // attributed to named parents. Internal sbt anonymous tasks may appear with 0ms and are harmless.
-      val anonEntries = report.entries.filter(e => e.name.toLowerCase.startsWith("<anon-") && e.stat.duration > 5)
-      if (anonEntries.nonEmpty) {
-        fail(s"Found ${anonEntries.size} <anon-...> entries with non-trivial duration: ${anonEntries.map(e => s"${e.name}(${e.stat.duration}ms)").mkString(", ")}. Continuation tasks should be attributed to named parents.")
-      }
+      val expected = TimingCompare.readExpected(new java.io.File(baseDir, "expected-timings.json"))
+      val diffs = TimingCompare.anonEntries(report) ++ TimingCompare.diff(expected, report)
 
-      // Expected: label -> (count, expectedDurationMs, avgMs, minMs, maxMs)
-      // Durations reflect Thread.sleep values; tolerance = count * 20ms for duration, 20ms for avg/min/max
-      val expected: Map[String, (Int, Long, Long, Long, Long)] = Map(
-        "dyntask"    -> (3, 330L, 110L,  50L, 180L),  // 3 scoped keys: 180+100+50ms
-        "plaintask"  -> (2, 200L, 100L,  80L, 120L),  // 2 scoped keys: 120+80ms
-        "triggerall" -> (1,  60L,  60L,  60L,  60L)
-      )
-
-      val errors = scala.collection.mutable.ListBuffer.empty[String]
-
-      for ((label, (expCount, expDuration, expAvg, expMin, expMax)) <- expected) {
-        report.entries.find(_.name.toLowerCase == label) match {
-          case None =>
-            errors += s"Label '$label' not found in report."
-          case Some(entry) =>
-            // Assertion 2: Count not inflated — dynTask creates 6 Task objects but count must be exactly 3
-            if (entry.stat.count != expCount)
-              errors += s"'$label': count expected=$expCount actual=${entry.stat.count}"
-
-            // Assertion 3 & 4: Duration includes continuation time + min/avg/max correct
-            val durationTolerance = expCount * 15L
-            val durationDiff = math.abs(entry.stat.duration - expDuration)
-            if (durationDiff > durationTolerance)
-              errors += s"'$label': duration expected=${expDuration}ms actual=${entry.stat.duration}ms (tolerance=${durationTolerance}ms, diff=${durationDiff}ms)"
-
-            val avgDiff = math.abs(entry.stat.avg - expAvg)
-            if (avgDiff > 15)
-              errors += s"'$label': avg expected=${expAvg}ms actual=${entry.stat.avg}ms (tolerance=20ms, diff=${avgDiff}ms)"
-
-            val minDiff = math.abs(entry.stat.min - expMin)
-            if (minDiff > 15)
-              errors += s"'$label': min expected=${expMin}ms actual=${entry.stat.min}ms (tolerance=20ms, diff=${minDiff}ms)"
-
-            val maxDiff = math.abs(entry.stat.max - expMax)
-            if (maxDiff > 15)
-              errors += s"'$label': max expected=${expMax}ms actual=${entry.stat.max}ms (tolerance=20ms, diff=${maxDiff}ms)"
-        }
-      }
-
-      if (errors.nonEmpty) {
-        fail(s"FAILED with ${errors.size} error(s): ${errors.mkString("; ")}")
+      if (diffs.nonEmpty) {
+        diffs.foreach(d => log.error(s"[verifyTimings] $d"))
+        fail(s"FAILED with ${diffs.size} diff(s) against expected-timings.json: ${diffs.mkString("; ")}")
       } else {
         log.info("[verifyTimings] PASSED - all labels, counts, durations, and anon-attribution verified.")
       }

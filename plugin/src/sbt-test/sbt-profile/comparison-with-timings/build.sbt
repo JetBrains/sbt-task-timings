@@ -5,7 +5,7 @@ val slowTask      = taskKey[Unit]("A slow task used across multiple scopes")
 val mediumTask    = taskKey[Unit]("A medium-duration task")
 val fastTask      = taskKey[Unit]("A fast task scoped under slowTask")
 val runAll        = taskKey[Unit]("Top-level task that triggers the full graph")
-val verifyTimings = taskKey[Unit]("Verify the timing report against expected durations")
+val verifyTimings = taskKey[Unit]("Verify the timing report against expected-timings.json")
 
 // sub project – single scoped task
 lazy val sub = (project in file("sub"))
@@ -18,7 +18,8 @@ lazy val sub = (project in file("sub"))
 lazy val root = (project in file("."))
   .aggregate(sub)
   .settings(
-    // Two scoped slowTask variants in root
+    // Two scoped slowTask variants in root. Expected durations in expected-timings.json:
+    //   slowtask count=3, duration=450ms (200+150+100), min=100, max=200
     Compile / slowTask := { Thread.sleep(200) },
     Test    / slowTask := { Thread.sleep(150) },
 
@@ -45,6 +46,7 @@ lazy val root = (project in file("."))
 
     verifyTimings := {
       val log = streams.value.log
+      val baseDir = baseDirectory.value
 
       // sbt does not print a bare sys.error message inline (it's deferred to `last`), so always
       // log the reason first — log output is forwarded to the scripted console.
@@ -57,61 +59,19 @@ lazy val root = (project in file("."))
       if (!sys.props.contains(propKey))
         fail(s"System property '$propKey' is not set. Did you run runAll first?")
 
-      val reportPath = sys.props(propKey)
-      val reportFile = new java.io.File(reportPath)
-      if (!reportFile.exists()) fail(s"Report file does not exist: $reportPath")
+      val reportFile = new java.io.File(sys.props(propKey))
+      if (!reportFile.exists()) fail(s"Report file does not exist: ${reportFile.getAbsolutePath}")
 
       val report = sbt.profile.plugin.impl.TimingReport.read(reportFile)
-
-      if (report.entries.isEmpty) fail(s"No entries found in timing report: $reportPath")
+      if (report.entries.isEmpty) fail(s"No entries found in timing report: ${reportFile.getAbsolutePath}")
       log.info(s"[verifyTimings] Parsed ${report.entries.size} entries from plugin report.")
 
-      // Expected: label -> (count, expectedDurationMs, avgMs, minMs, maxMs)
-      // Durations reflect Thread.sleep values; tolerance = count * 20ms for duration, 20ms for avg/min/max
-      val expected: Map[String, (Int, Long, Long, Long, Long)] = Map(
-        "slowtask"   -> (3, 450L, 150L, 100L, 200L),  // 3 scoped keys, each runs once: 200+150+100ms
-        "mediumtask" -> (1, 250L, 250L, 250L, 250L),
-        "fasttask"   -> (1,  80L,  80L,  80L,  80L),
-        "runall"     -> (1, 300L, 300L, 300L, 300L)
-      )
+      val expected = TimingCompare.readExpected(new java.io.File(baseDir, "expected-timings.json"))
+      val diffs = TimingCompare.diff(expected, report)
 
-      val errors = scala.collection.mutable.ListBuffer.empty[String]
-
-      for ((label, (expCount, expDuration, expAvg, expMin, expMax)) <- expected) {
-        report.entries.find(_.name.toLowerCase == label) match {
-          case None =>
-            errors += s"Label '$label' not found in report."
-          case Some(entry) =>
-            // Count must match exactly
-            if (entry.stat.count != expCount)
-              errors += s"'$label': count expected=$expCount actual=${entry.stat.count}"
-
-            val tollerance = 20L
-            // Duration must be within tolerance
-            val durationTolerance = expCount * tollerance
-            val durationDiff = math.abs(entry.stat.duration - expDuration)
-            if (durationDiff > durationTolerance)
-              errors += s"'$label': duration expected=${expDuration}ms actual=${entry.stat.duration}ms (tolerance=${durationTolerance}ms, diff=${durationDiff}ms)"
-
-            // Avg must be within tolerance
-            val avgDiff = math.abs(entry.stat.avg - expAvg)
-            if (avgDiff > tollerance)
-              errors += s"'$label': avg expected=${expAvg}ms actual=${entry.stat.avg}ms (tolerance=${tollerance}ms, diff=${avgDiff}ms)"
-
-            // Min must be within tolerance
-            val minDiff = math.abs(entry.stat.min - expMin)
-            if (minDiff > tollerance)
-              errors += s"'$label': min expected=${expMin}ms actual=${entry.stat.min}ms (tolerance=${tollerance}ms, diff=${minDiff}ms)"
-
-            // Max must be within tolerance
-            val maxDiff = math.abs(entry.stat.max - expMax)
-            if (maxDiff > tollerance)
-              errors += s"'$label': max expected=${expMax}ms actual=${entry.stat.max}ms (tolerance=${tollerance}ms, diff=${maxDiff}ms)"
-        }
-      }
-
-      if (errors.nonEmpty) {
-        fail(s"FAILED with ${errors.size} error(s): ${errors.mkString("; ")}")
+      if (diffs.nonEmpty) {
+        diffs.foreach(d => log.error(s"[verifyTimings] $d"))
+        fail(s"FAILED with ${diffs.size} diff(s) against expected-timings.json: ${diffs.mkString("; ")}")
       } else {
         log.info("[verifyTimings] PASSED - all labels, counts, and durations verified.")
       }

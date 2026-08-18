@@ -1,0 +1,8 @@
+{
+  "entries": [
+    { "name": "slowtask",   "count": 3, "durationMs": 450, "avgMs": 150, "minMs": 100, "maxMs": 200 },
+    { "name": "mediumtask", "count": 1, "durationMs": 250, "avgMs": 250, "minMs": 250, "maxMs": 250 },
+    { "name": "fasttask",   "count": 1, "durationMs": 80,  "avgMs": 80,  "minMs": 80,  "maxMs": 80 },
+    { "name": "runall",     "count": 1, "durationMs": 300, "avgMs": 300, "minMs": 300, "maxMs": 300 }
+  ]
+}

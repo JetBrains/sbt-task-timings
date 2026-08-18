@@ -1,0 +1,7 @@
+{
+  "entries": [
+    { "name": "dyntask",    "count": 3, "durationMs": 330, "avgMs": 110, "minMs": 50, "maxMs": 180 },
+    { "name": "plaintask",  "count": 2, "durationMs": 200, "avgMs": 100, "minMs": 80, "maxMs": 120 },
+    { "name": "triggerall", "count": 1, "durationMs": 60,  "avgMs": 60,  "minMs": 60, "maxMs": 60 }
+  ]
+}
