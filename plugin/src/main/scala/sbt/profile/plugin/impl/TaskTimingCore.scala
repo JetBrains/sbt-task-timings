@@ -210,6 +210,8 @@ abstract class TaskTimingCore[Node <: AnyRef] {
 
   /**
    * Write `content` to a file and expose its path via system property when [[isUnderScriptedTest]].
+   * The log line uses a `file:///...` URI rather than a bare path, so terminals that auto-detect
+   * `file://` links can make it clickable.
    */
   private def writeArtifact(content: String, artifact: ProfileArtifact): Unit = {
     val outFile = new File(
@@ -225,7 +227,7 @@ abstract class TaskTimingCore[Node <: AnyRef] {
     if (isUnderScriptedTest) {
       System.setProperty(artifact.scriptedPropKey, outFile.getAbsolutePath)
     }
-    logger.foreach(_.info(s"[sbt-profile] ${artifact.logNoun} written to ${outFile.getAbsolutePath}"))
+    logger.foreach(_.info(s"[sbt-profile] ${artifact.logNoun} written to ${outFile.toPath.toUri}"))
   }
 
   /** Whether it's under a scripted test. */
