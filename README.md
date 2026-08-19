@@ -1,19 +1,23 @@
 # sbt-profile-plugin
 
-An sbt plugin that profiles task execution times and writes two outputs after each command: an
-aggregated JSON timing report and a timeline trace in Chrome Trace Event Format.
+An sbt plugin that profiles task execution times and writes outputs after each command: an
+aggregated JSON timing report, a timeline trace in Chrome Trace Event Format, and a one-click
+Perfetto launcher page for the trace.
 
 ## What it does
 
 sbt-profile-plugin hooks into sbt's `ExecuteProgress` API to record per-task execution timings.
-From one recording it produces two complementary views, written to temporary files after each
+From one recording it produces complementary views, written to temporary files after each
 command completes:
 
 - an **aggregated timing report** (JSON) — timing statistics (count, total duration, average, min,
   max) per task, across all projects and commands — see [Aggregated timing report](#aggregated-timing-report);
 - a **timeline trace** (Chrome Trace Event Format) — every task run drawn on the executor thread it
   ran on, for inspecting parallelism and bottlenecks in a trace viewer — see
-  [Timeline trace](#timeline-trace-chrome-trace-event-format).
+  [Timeline trace](#timeline-trace-chrome-trace-event-format);
+- a **Perfetto launcher** (HTML) — a self-contained page next to the trace that opens it in
+  [ui.perfetto.dev](https://ui.perfetto.dev) with one click — see
+  [Open in Perfetto with one click](#open-in-perfetto-with-one-click).
 
 ## Requirements
 
@@ -44,7 +48,7 @@ The plugin auto-activates on all projects. No `enablePlugins` call is needed.
 After each command, the plugin writes the aggregated report to a temporary file and logs the path:
 
 ```
-[info] [sbt-profile] Timing report written to /tmp/sbt-profile-report-1718000000000.json
+[info] [sbt-profile] Timing report written to file:///tmp/sbt-profile-report-1718000000000.json
 ```
 
 Example JSON output:
@@ -102,6 +106,8 @@ compared in, and toggle the timeline trace file. The unit and threshold apply to
 -Dsbt.task.timings.unit=ns|us|ms|s    # default: ms
 -Dsbt.task.timings.threshold=<n>      # default: 0, expressed in the chosen unit
 -Dsbt.profile.trace=true|false        # default: true; set false to skip the timeline trace file
+-Dsbt.profile.trace.html=true|false   # default: true; set false to skip the Perfetto launcher HTML
+                                      # (irrelevant when sbt.profile.trace=false)
 ```
 
 Each task invocation's duration is first converted into the configured unit, then compared against
@@ -123,7 +129,8 @@ Alongside the aggregated timing report, the plugin writes a timeline trace in th
 [Chrome Trace Event Format](https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU):
 
 ```
-[info] [sbt-profile] Trace written to /tmp/sbt-profile-trace-1718000000000.json
+[info] [sbt-profile] Trace written to file:///tmp/sbt-profile-trace-1718000000000.json
+[info] [sbt-profile] Perfetto launcher written to file:///tmp/sbt-profile-trace-1718000000001.html
 ```
 
 You can open this file in a trace viewer, e.g. [ui.perfetto.dev](https://ui.perfetto.dev). It shows the
@@ -139,6 +146,19 @@ and the critical path instead of the report's totals.
 
 The trace is written by default. To skip it (and only get the timing report), set
 `-Dsbt.profile.trace=false`.
+
+### Open in Perfetto with one click
+
+Next to the trace, the plugin writes a sibling `sbt-profile-trace-<millis>.html` launcher page with
+the trace JSON embedded inside it. Click its `file:///...html` link in the sbt output and press
+**Open in Perfetto**: the trace loads directly into [ui.perfetto.dev](https://ui.perfetto.dev) via
+Perfetto's `postMessage` deep-link API — the [approach from Perfetto's official
+docs](https://perfetto.dev/docs/visualization/deep-linking-to-perfetto-ui). 
+
+If your browser blocks the popup, allow popups for the page and click again — the page also shows the
+raw trace path as a manual fallback.
+
+To skip the launcher (and only get the trace JSON), set `-Dsbt.profile.trace.html=false`.
 
 ### Why slices below the threshold can still appear
 

@@ -1,0 +1,3 @@
+# Run a task so a trace (and its Perfetto launcher HTML) is written, then verify the launcher.
+> workTask
+> verifyLauncher

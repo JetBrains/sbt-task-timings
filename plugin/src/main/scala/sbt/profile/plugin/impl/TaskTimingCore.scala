@@ -213,11 +213,11 @@ abstract class TaskTimingCore[Node <: AnyRef] {
    * The log line uses a `file:///...` URI rather than a bare path, so terminals that auto-detect
    * `file://` links can make it clickable.
    */
-  private def writeArtifact(content: String, artifact: ProfileArtifact): Unit = {
+  private def writeArtifact(content: String, artifact: ProfileArtifact): File = {
     val outFile = new File(
       System.getProperty("java.io.tmpdir"),
-      s"sbt-profile-${artifact.baseName}-${System.currentTimeMillis()}.json")
-    val pw = new PrintWriter(outFile)
+      s"sbt-profile-${artifact.baseName}-${System.currentTimeMillis()}.${artifact.extension}")
+    val pw = new PrintWriter(outFile, "UTF-8")
     try {
       pw.print(content)
     } finally {
@@ -228,6 +228,7 @@ abstract class TaskTimingCore[Node <: AnyRef] {
       System.setProperty(artifact.scriptedPropKey, outFile.getAbsolutePath)
     }
     logger.foreach(_.info(s"[sbt-profile] ${artifact.logNoun} written to ${outFile.toPath.toUri}"))
+    outFile
   }
 
   /** Whether it's under a scripted test. */
@@ -236,6 +237,9 @@ abstract class TaskTimingCore[Node <: AnyRef] {
 
   private def isTraceEnabled: Boolean =
     System.getProperty("sbt.profile.trace", "true").toBoolean
+
+  private def isTraceHtmlEnabled: Boolean =
+    System.getProperty("sbt.profile.trace.html", "true").toBoolean
 
   private def printSummary(): Unit = {
     val threshold = SysProp.taskTimingsThreshold
@@ -248,7 +252,14 @@ abstract class TaskTimingCore[Node <: AnyRef] {
       val slices = collectSlices(aggregates, threshold, divider)
       if (slices.nonEmpty) {
         val trace = ChromeTrace.build(slices)
-        writeArtifact(write(trace, indent = 2), ProfileArtifact.Trace)
+        val traceFile = writeArtifact(write(trace, indent = 2), ProfileArtifact.Trace)
+        if (isTraceHtmlEnabled) {
+          val html = PerfettoLauncher.render(
+            compactTraceJson = write(trace),
+            traceFileName = traceFile.getName,
+            traceFilePath = traceFile.getAbsolutePath)
+          writeArtifact(html, ProfileArtifact.TraceLauncher)
+        }
       }
     }
 
