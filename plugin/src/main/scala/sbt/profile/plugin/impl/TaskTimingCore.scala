@@ -246,25 +246,18 @@ abstract class TaskTimingCore[Node <: AnyRef] {
     // Write trace file
     if (isTraceEnabled) {
       val slices = collectSlices(aggregates, threshold, divider)
-      if (slices.isEmpty) {
-        logger.foreach(_.info(
-          s"[sbt-profile] No trace entries to write: all tasks were at or below the threshold of $threshold $unit."))
-      } else {
+      if (slices.nonEmpty) {
         val trace = ChromeTrace.build(slices)
         writeArtifact(write(trace, indent = 2), ProfileArtifact.Trace)
       }
     }
 
     val data = timingsByName(aggregates, threshold, divider)
-    if (data.isEmpty) {
-      logger.foreach(_.info(
-        s"[sbt-profile] No timing entries to report: all tasks were at or below the threshold of $threshold $unit."))
-      return
-    }
-
     // Write timing report
-    val sortedData = data.toSeq.sortBy { case (_, stat) => -stat.duration }
-    val report = TimingReport(label = "Task Timing Summary", threshold, unit, sortedData.map { case (n, s) => TimingEntry(n, s) })
-    writeArtifact(write(report, indent = 2), ProfileArtifact.Report)
+    if (data.nonEmpty) {
+      val sortedData = data.toSeq.sortBy { case (_, stat) => -stat.duration }
+      val report = TimingReport(label = "Task Timing Summary", threshold, unit, sortedData.map { case (n, s) => TimingEntry(n, s) })
+      writeArtifact(write(report, indent = 2), ProfileArtifact.Report)
+    }
   }
 }
