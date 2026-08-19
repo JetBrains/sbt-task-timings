@@ -241,6 +241,9 @@ abstract class TaskTimingCore[Node <: AnyRef] {
   private def isTraceHtmlEnabled: Boolean =
     System.getProperty("sbt.profile.trace.html", "true").toBoolean
 
+  private def isPlumbingTrackEnabled: Boolean =
+    System.getProperty("sbt.profile.trace.plumbing", "true").toBoolean
+
   private def printSummary(): Unit = {
     val threshold = SysProp.taskTimingsThreshold
     val (unit, divider) = SysProp.taskTimingsUnit
@@ -249,7 +252,8 @@ abstract class TaskTimingCore[Node <: AnyRef] {
 
     // Write trace file
     if (isTraceEnabled) {
-      val slices = collectSlices(aggregates, threshold, divider)
+      val rawSlices = collectSlices(aggregates, threshold, divider)
+      val slices = if (isPlumbingTrackEnabled) PlumbingClassifier.classify(rawSlices) else rawSlices
       if (slices.nonEmpty) {
         val trace = ChromeTrace.build(slices)
         val traceFile = writeArtifact(write(trace, indent = 2), ProfileArtifact.Trace)
@@ -257,7 +261,8 @@ abstract class TaskTimingCore[Node <: AnyRef] {
           val html = PerfettoLauncher.render(
             compactTraceJson = write(trace),
             traceFileName = traceFile.getName,
-            traceFilePath = traceFile.getAbsolutePath)
+            traceFilePath = traceFile.getAbsolutePath,
+            hasPlumbing = slices.exists(_.isPlumbing))
           writeArtifact(html, ProfileArtifact.TraceLauncher)
         }
       }

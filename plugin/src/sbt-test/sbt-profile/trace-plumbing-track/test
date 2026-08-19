@@ -1,0 +1,9 @@
+# threshold=100, unit=ms; plumbDyn (taskDyn: 150ms body + 50ms continuation + micro instances, one key).
+# Phase 1 (flag explicitly off): plain output, no plumbing routing.
+> configOff
+> runPlumb
+> verifyFlagOff
+# Phase 2 (flag on — the default): same per-key summary, micro instances rerouted to the "sbt plumbing" group.
+> configOn
+> runPlumb
+> verifyFlagOn

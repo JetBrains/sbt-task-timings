@@ -69,4 +69,92 @@ class ChromeTraceSpec extends AnyFunSuite {
     assert(trace("displayTimeUnit").str == "ms")
     assert(trace("traceEvents").arr.isEmpty)
   }
+
+  test("a plumbing slice is rendered on the synthetic track with cat=plumbing, keeping its times and args") {
+    val slices = Seq(
+      TraceSlice("compile", "root / compile", tid = 3L, threadName = "exec-3",
+        startNanos = 0L, endNanos = 30 * Millis),
+      TraceSlice("compile", "root / compile", tid = 3L, threadName = "exec-3",
+        startNanos = 30 * Millis, endNanos = 30 * Millis + 100000L, isPlumbing = true)
+    )
+
+    val events = sliceEvents(ChromeTrace.build(slices))
+    val main = events.find(_("cat").str == "task").get
+    val plumbing = events.find(_("cat").str == "plumbing").get
+
+    assert(main("tid").num.toLong == 3L)
+    assert(main("pid").num.toInt == 0)
+    assert(plumbing("tid").num.toLong == 3L + ChromeTrace.PlumbingTidOffset)
+    assert(plumbing("pid").num.toInt == ChromeTrace.PlumbingPid)
+    // real times and args are untouched by the rerouting
+    assert(plumbing("ts").num == 30000.0)
+    assert(plumbing("dur").num == 100.0)
+    assert(plumbing("args")("scopedKey").str == "root / compile")
+  }
+
+  test("with plumbing present, both process groups are named and sorted (plumbing last)") {
+    val slices = Seq(
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = 0L, endNanos = Millis),
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = Millis, endNanos = Millis + 1000L, isPlumbing = true)
+    )
+
+    val metas = metaEvents(ChromeTrace.build(slices))
+    val processNames = metas.filter(_("name").str == "process_name")
+      .map(m => m("pid").num.toInt -> m("args")("name").str).toMap
+    val sortIndexes = metas.filter(_("name").str == "process_sort_index")
+      .map(m => m("pid").num.toInt -> m("args")("sort_index").num.toInt).toMap
+
+    assert(processNames == Map(0 -> "sbt tasks", ChromeTrace.PlumbingPid -> "sbt plumbing"))
+    assert(sortIndexes(0) < sortIndexes(ChromeTrace.PlumbingPid))
+  }
+
+  test("main slices are emitted before plumbing slices in the traceEvents array") {
+    val slices = Seq(
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = 0L, endNanos = 1000L, isPlumbing = true),
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = Millis, endNanos = 2 * Millis)
+    )
+
+    val cats = sliceEvents(ChromeTrace.build(slices)).map(_("cat").str)
+    assert(cats == Seq("task", "plumbing"))
+  }
+
+  test("a thread with plumbing gets exactly one extra '(plumbing)' thread_name metadata event") {
+    val slices = Seq(
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = 0L, endNanos = Millis),
+      // two plumbing slices on the same thread → still only ONE plumbing metadata event
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = Millis, endNanos = Millis + 1000L, isPlumbing = true),
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = 2 * Millis, endNanos = 2 * Millis + 1000L, isPlumbing = true)
+    )
+
+    val byTid = metaEvents(ChromeTrace.build(slices))
+      .filter(_("name").str == "thread_name")
+      .map(m => m("tid").num.toLong -> m("args")("name").str).toMap
+    assert(byTid.size == 2)
+    assert(byTid(1L) == "exec-1")
+    assert(byTid(1L + ChromeTrace.PlumbingTidOffset) == "exec-1 (plumbing)")
+  }
+
+  test("without plumbing slices there are no synthetic tids and no '(plumbing)' tracks") {
+    val slices = Seq(
+      TraceSlice("a", "root / a", tid = 1L, threadName = "exec-1",
+        startNanos = 0L, endNanos = Millis),
+      TraceSlice("b", "root / b", tid = 2L, threadName = "exec-2",
+        startNanos = 0L, endNanos = Millis)
+    )
+
+    val trace = ChromeTrace.build(slices)
+    val allEvents = trace("traceEvents").arr
+    assert(allEvents.forall(_("tid").num.toLong < ChromeTrace.PlumbingTidOffset))
+    assert(allEvents.forall(_("pid").num.toInt == 0))
+    assert(sliceEvents(trace).forall(_("cat").str == "task"))
+    assert(metaEvents(trace).forall(_("name").str == "thread_name"))
+    assert(metaEvents(trace).forall(!_("args")("name").str.contains("(plumbing)")))
+  }
 }

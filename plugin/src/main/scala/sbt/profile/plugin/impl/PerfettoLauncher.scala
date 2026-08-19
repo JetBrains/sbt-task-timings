@@ -11,14 +11,37 @@ private[impl] object PerfettoLauncher {
 
   private val TemplatePath = "/sbt/profile/plugin/perfetto-launcher.html"
 
-  def render(compactTraceJson: String, traceFileName: String, traceFilePath: String): String = {
+  def render(
+      compactTraceJson: String,
+      traceFileName: String,
+      traceFilePath: String,
+      hasPlumbing: Boolean = false
+  ): String = {
     val meta = ujson.Obj("fileName" -> traceFileName, "path" -> traceFilePath)
     // Literal String.replace, not replaceAll: trace JSON contains `$` (Scala mangled names),
     // which regex replacement would treat as group references.
     template
       .replace("__TRACE_JSON__", escapeJsonForHtml(compactTraceJson))
       .replace("__TRACE_META__", escapeJsonForHtml(ujson.write(meta)))
+      .replace("__STARTUP_COMMANDS__", escapeJsonForHtml(ujson.write(startupCommands(hasPlumbing))))
   }
+
+  /**
+   * Perfetto UI commands the launcher passes via the `startupCommands` deep-link parameter.
+   *
+   * With plumbing routed to its own process group, Perfetto's multi-process default collapses BOTH
+   * groups — so the launcher auto-expands the main [[ChromeTrace.MainProcessName]] group on load.
+   * The plumbing group is deliberately left at the collapsed default.
+   */
+  private def startupCommands(hasPlumbing: Boolean): ujson.Arr =
+    if (!hasPlumbing) ujson.Arr()
+    else
+      ujson.Arr(
+        ujson.Obj(
+          "id" -> "dev.perfetto.ExpandTracksByRegex",
+          "args" -> ujson.Arr(ChromeTrace.MainProcessName)
+        )
+      )
 
   /**
    * Makes a JSON document safe to embed inside a `<script>` block. In JSON, `<` can only occur

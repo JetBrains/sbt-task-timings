@@ -31,20 +31,29 @@
 
 <script type="application/json" id="trace-data">__TRACE_JSON__</script>
 <script type="application/json" id="trace-meta">__TRACE_META__</script>
+<script type="application/json" id="startup-commands">__STARTUP_COMMANDS__</script>
 <script>
 'use strict';
 var ORIGIN = 'https://ui.perfetto.dev';
 var meta = JSON.parse(document.getElementById('trace-meta').textContent);
+var startupCommands = JSON.parse(document.getElementById('startup-commands').textContent);
 document.getElementById('trace-path').textContent = meta.path;
 
 function setStatus(msg) {
   document.getElementById('status').textContent = msg;
 }
 
+// Startup commands (e.g. auto-expanding the "sbt tasks" group) ride along as a URL fragment;
+// Perfetto runs them once the trace posted below has loaded.
+function perfettoUrl() {
+  if (startupCommands.length === 0) return ORIGIN;
+  return ORIGIN + '/#!/?startupCommands=' + encodeURIComponent(JSON.stringify(startupCommands));
+}
+
 function openInPerfetto() {
   var json = document.getElementById('trace-data').textContent;
   var buffer = new TextEncoder().encode(json).buffer;
-  var win = window.open(ORIGIN);
+  var win = window.open(perfettoUrl());
   if (!win) {
     setStatus('Popup blocked — allow popups for this page and retry. Trace file: ' + meta.path);
     return;
