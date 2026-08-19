@@ -48,7 +48,7 @@ The plugin auto-activates on all projects. No `enablePlugins` call is needed.
 After each command, the plugin writes the aggregated report to a temporary file and logs the path:
 
 ```
-[info] [sbt-profile] Timing report written to file:///tmp/sbt-profile-report-1718000000000.json
+[info] [sbt-profile] Timing summary: file:///tmp/sbt-profile-report-1718000000000.json
 ```
 
 Example JSON output:
@@ -131,8 +131,8 @@ Alongside the aggregated timing report, the plugin writes a timeline trace in th
 [Chrome Trace Event Format](https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU):
 
 ```
-[info] [sbt-profile] Trace written to file:///tmp/sbt-profile-trace-1718000000000.json
-[info] [sbt-profile] Perfetto launcher written to file:///tmp/sbt-profile-trace-1718000000001.html
+[info] [sbt-profile] Timeline data (Chrome Trace Event Format): file:///tmp/sbt-profile-trace-1718000000000.json
+[info] [sbt-profile] Open timeline in browser → file:///tmp/sbt-profile-trace-1718000000001.html
 ```
 
 You can open this file in a trace viewer, e.g. [ui.perfetto.dev](https://ui.perfetto.dev). It shows the

@@ -227,7 +227,7 @@ abstract class TaskTimingCore[Node <: AnyRef] {
     if (isUnderScriptedTest) {
       System.setProperty(artifact.scriptedPropKey, outFile.getAbsolutePath)
     }
-    logger.foreach(_.info(s"[sbt-profile] ${artifact.logNoun} written to ${outFile.toPath.toUri}"))
+    logger.foreach(_.info(s"[sbt-profile] ${artifact.logLabel} ${outFile.toPath.toUri}"))
     outFile
   }
 
