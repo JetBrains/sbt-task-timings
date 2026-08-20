@@ -190,3 +190,9 @@ If your browser blocks the popup, allow popups for the page and click again — 
 raw trace path as a manual fallback.
 
 To skip the launcher (and only get the trace JSON), set `-Dsbt.profile.trace.html=false`.
+
+### Analyzing a trace with AI
+
+Instead of reading the timeline by eye, you can let an AI tool analyze the trace for you. Perfetto ships
+[AI plugins](https://perfetto.dev/docs/getting-started/using-ai) for several agents (e.g., Claude Code).
+They can be very useful for spotting bottlenecks or identifying different characteristics of the trace.
