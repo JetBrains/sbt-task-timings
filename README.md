@@ -41,7 +41,7 @@ artifact is JDK 17 bytecode (sbt 2 itself requires JDK 17+).
 Add the plugin to `project/plugins.sbt`:
 
 ```scala
-addSbtPlugin("io.github.azdrojowa123" % "sbt-profile-plugin" % "<version>")
+addSbtPlugin("org.jetbrains.scala" % "sbt-profile-plugin" % "<version>")
 ```
 
 The plugin auto-activates on all projects. No `enablePlugins` call is needed.
