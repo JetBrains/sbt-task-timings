@@ -1,5 +1,8 @@
 # sbt-profile-plugin
 
+> ⚠️ **Under construction.** This plugin is still in active development and in the testing phase.
+> Any feedback is more than welcome.
+
 An sbt plugin that profiles task execution times and writes outputs after each command: an
 aggregated JSON timing report, a timeline trace in Chrome Trace Event Format, and a one-click
 Perfetto launcher page for the trace.
