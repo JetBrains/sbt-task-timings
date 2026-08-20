@@ -9,7 +9,7 @@ val scala3   = "3.8.4"
 lazy val plugin = (project in file("plugin"))
   .enablePlugins(SbtPlugin)
   .settings(
-    name := "sbt-profile-plugin",
+    name := "sbt-task-timings",
     crossScalaVersions := Seq(scala212, scala3),
     pluginCrossBuild / sbtVersion := {
       scalaBinaryVersion.value match {

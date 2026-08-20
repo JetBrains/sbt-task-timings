@@ -1,4 +1,4 @@
-name: sbt-profile-plugin build & test
+name: sbt-task-timings build & test
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   build_and_test:
-    name: sbt-profile-plugin Build & Test
+    name: sbt-task-timings Build & Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

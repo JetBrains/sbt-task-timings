@@ -1,4 +1,4 @@
-# Developing sbt-profile-plugin
+# Developing sbt-task-timings
 
 The plugin source lives in the `plugin` subproject and cross-builds for sbt 1.x (Scala 2.12) and
 sbt 2.x (Scala 3). A bare `compile`/`publishLocal`/`test` acts only on the default axis (Scala 2.12 /
@@ -27,5 +27,5 @@ sbt +plugin/test
 sbt +plugin/scripted
 ```
 
-See `plugin/src/sbt-test/sbt-profile/README.md` for the scripted-test fixtures and how to run a
+See `plugin/src/sbt-test/sbt-task-timings/README.md` for the scripted-test fixtures and how to run a
 single axis or a single test.

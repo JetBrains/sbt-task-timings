@@ -1,15 +1,15 @@
-# sbt-profile-plugin
+# sbt-task-timings
 
 > ⚠️ **Under construction.** This plugin is still in active development and in the testing phase.
 > Any feedback is more than welcome.
 
-An sbt plugin that profiles task execution times and writes outputs after each command: an
+An sbt plugin that records task execution times and writes outputs after each command: an
 aggregated JSON timing report, a timeline trace in Chrome Trace Event Format, and a one-click
 Perfetto launcher page for the trace.
 
 ## What it does
 
-sbt-profile-plugin hooks into sbt's `ExecuteProgress` API to record per-task execution timings.
+sbt-task-timings hooks into sbt's `ExecuteProgress` API to record per-task execution timings.
 From one recording it produces complementary views, written to temporary files after each
 command completes:
 
@@ -41,7 +41,7 @@ artifact is JDK 17 bytecode (sbt 2 itself requires JDK 17+).
 Add the plugin to `project/plugins.sbt`:
 
 ```scala
-addSbtPlugin("org.jetbrains.scala" % "sbt-profile-plugin" % "<version>")
+addSbtPlugin("org.jetbrains.scala" % "sbt-task-timings" % "<version>")
 ```
 
 The plugin auto-activates on all projects. No `enablePlugins` call is needed.
@@ -51,7 +51,7 @@ The plugin auto-activates on all projects. No `enablePlugins` call is needed.
 After each command, the plugin writes the aggregated report to a temporary file and logs the path:
 
 ```
-[info] [sbt-profile] Timing summary: file:///tmp/sbt-profile-report-1718000000000.json
+[info] [sbt-task-timings] Timing summary: file:///tmp/sbt-task-timings-report-1718000000000.json
 ```
 
 Example JSON output:
@@ -92,7 +92,7 @@ sbt's native `-Dsbt.task.timings=true` reports every scoped task invocation sepa
 ...
 ```
 
-In complex tasks this produces hundreds of lines, making it hard to spot actual bottlenecks. sbt-profile-plugin groups all scoped invocations of the same task under a single label (e.g. all `root / Compile / compile`, `root / Test / compile`, `sub / Compile / compile` are merged into one `compile` entry). This gives a compact summary focused on which tasks are expensive, not which scope they ran in.
+In complex tasks this produces hundreds of lines, making it hard to spot actual bottlenecks. sbt-task-timings groups all scoped invocations of the same task under a single label (e.g. all `root / Compile / compile`, `root / Test / compile`, `sub / Compile / compile` are merged into one `compile` entry). This gives a compact summary focused on which tasks are expensive, not which scope they ran in.
 
 The aggregated statistics per task are:
 - **count** - number of distinct scoped keys that resolved to this task label (e.g. `root / Compile / compile` and `root / Test / compile` are two scoped keys both labelled `compile`)
@@ -108,10 +108,10 @@ compared in, and toggle the timeline trace file. The unit and threshold apply to
 ```
 -Dsbt.task.timings.unit=ns|us|ms|s       # default: ms
 -Dsbt.task.timings.threshold=<n>         # default: 0, expressed in the chosen unit
--Dsbt.profile.trace=true|false           # default: true; set false to skip the timeline trace file
--Dsbt.profile.trace.html=true|false      # default: true; set false to skip the Perfetto launcher HTML
-                                         # (irrelevant when sbt.profile.trace=false)
--Dsbt.profile.trace.plumbing=true|false  # default: true; move micro "plumbing" slices to a collapsed
+-Dsbt.task.timings.trace=true|false           # default: true; set false to skip the timeline trace file
+-Dsbt.task.timings.trace.html=true|false      # default: true; set false to skip the Perfetto launcher HTML
+                                         # (irrelevant when sbt.task.timings.trace=false)
+-Dsbt.task.timings.trace.plumbing=true|false  # default: true; move micro "plumbing" slices to a collapsed
                                          # "sbt plumbing" group (see "Plumbing tracks" below)
 ```
 
@@ -134,8 +134,8 @@ Alongside the aggregated timing report, the plugin writes a timeline trace in th
 [Chrome Trace Event Format](https://docs.google.com/document/d/1CvAClvFfyA5R-PhYUmn5OOQtYMH4h6I0nSsKchNAySU):
 
 ```
-[info] [sbt-profile] Timeline data (Chrome Trace Event Format): file:///tmp/sbt-profile-trace-1718000000000.json
-[info] [sbt-profile] Open timeline in browser → file:///tmp/sbt-profile-trace-1718000000001.html
+[info] [sbt-task-timings] Timeline data (Chrome Trace Event Format): file:///tmp/sbt-task-timings-trace-1718000000000.json
+[info] [sbt-task-timings] Open timeline in browser → file:///tmp/sbt-task-timings-trace-1718000000001.html
 ```
 
 You can open this file in a trace viewer, e.g. [ui.perfetto.dev](https://ui.perfetto.dev). It shows the
@@ -168,7 +168,7 @@ opened via the launcher.
 - Each task always keeps at least its longest slice in `sbt tasks`.
 - Nothing is dropped: plumbing slices keep their real times and scoped key (with `cat: "plumbing"`),
   so a task's slices across both groups still sum back to its report row.
-- Set `-Dsbt.profile.trace.plumbing=false` to keep every slice on its real thread track instead.
+- Set `-Dsbt.task.timings.trace.plumbing=false` to keep every slice on its real thread track instead.
 
 ### Why slices below the threshold can still appear
 
@@ -180,7 +180,7 @@ duration shown for it in the aggregated report.
 
 ### Open in Perfetto with one click
 
-Next to the trace, the plugin writes a sibling `sbt-profile-trace-<millis>.html` launcher page with
+Next to the trace, the plugin writes a sibling `sbt-task-timings-trace-<millis>.html` launcher page with
 the trace JSON embedded inside it. Click its `file:///...html` link in the sbt output and press
 **Open in Perfetto**: the trace loads directly into [ui.perfetto.dev](https://ui.perfetto.dev) via
 Perfetto's `postMessage` deep-link API — the [approach from Perfetto's official
@@ -189,7 +189,7 @@ docs](https://perfetto.dev/docs/visualization/deep-linking-to-perfetto-ui).
 If your browser blocks the popup, allow popups for the page and click again — the page also shows the
 raw trace path as a manual fallback.
 
-To skip the launcher (and only get the trace JSON), set `-Dsbt.profile.trace.html=false`.
+To skip the launcher (and only get the trace JSON), set `-Dsbt.task.timings.trace.html=false`.
 
 ### Analyzing a trace with AI
 
