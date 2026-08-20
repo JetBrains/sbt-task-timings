@@ -1,0 +1,23 @@
+name: sbt-profile-plugin build & test
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  build_and_test:
+    name: sbt-profile-plugin Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: sbt/setup-sbt@v1
+      - name: Unit tests (default axis)
+        run: sbt plugin/test
+      - name: Scripted tests (sbt 1.x and sbt 2.x)
+        run: sbt +plugin/scripted
