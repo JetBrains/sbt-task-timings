@@ -1,13 +1,50 @@
-ThisBuild / version      := "0.0.1"
-ThisBuild / organization := "org.jetbrains.scala"
-
 ThisBuild / scalaVersion := "2.12.21"
 
 val scala212 = "2.12.21"
 val scala3   = "3.8.4"
 
+lazy val PublishingSettings: Seq[Def.Setting[?]] = Seq(
+  organization := "org.jetbrains.scala",
+
+  // Optional but nice-to-have
+  organizationName := "JetBrains",
+  organizationHomepage := Some(url("https://www.jetbrains.com/")),
+
+  licenses += ("Apache-2.0", url("https://www.apache.org/licenses/LICENSE-2.0")),
+
+  homepage := Some(url("https://github.com/JetBrains/sbt-task-timings")),
+
+  // Source-control coordinates
+  scmInfo := Some(
+    ScmInfo(
+      url("https://github.com/JetBrains/sbt-task-timings"),
+      "git@github.com:JetBrains/sbt-task-timings.git"
+    )
+  ),
+
+  // Required by Sonatype for publishing
+  developers := List(
+    Developer(
+      id = "JetBrains",
+      name = "JetBrains",
+      email = "scala-developers@jetbrains.com",
+      url = url("https://github.com/JetBrains")
+    )
+  ),
+)
+
+lazy val root = (project in file("."))
+  .aggregate(plugin)
+  .settings(
+    name := "sbt-task-timings-root",
+    // disable publishing in the root project
+    publish / skip := true,
+    publishTo := None,
+  )
+
 lazy val plugin = (project in file("plugin"))
   .enablePlugins(SbtPlugin)
+  .settings(PublishingSettings)
   .settings(
     name := "sbt-task-timings",
     crossScalaVersions := Seq(scala212, scala3),
@@ -44,3 +81,5 @@ lazy val plugin = (project in file("plugin"))
     },
     scriptedBufferLog := false
   )
+
+addCommandAlias("publishAll", "; clean ; ci-release")
