@@ -1,5 +1,5 @@
-ThisBuild / version      := "0.1-SNAPSHOT"
-ThisBuild / organization := "io.github.azdrojowa123"
+ThisBuild / version      := "0.0.1"
+ThisBuild / organization := "org.jetbrains.scala"
 
 ThisBuild / scalaVersion := "2.12.21"
 
