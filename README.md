@@ -1,6 +1,6 @@
 # sbt-task-timings
 
-> ⚠️ **Under construction.** This plugin is still in active development and in the testing phase.
+> ⚠️ **Work in progress.** This plugin is still in active development and in the testing phase.
 > Any feedback is more than welcome.
 
 An sbt plugin that records task execution times and writes outputs after each command: an
@@ -43,8 +43,6 @@ Add the plugin to `project/plugins.sbt`:
 ```scala
 addSbtPlugin("org.jetbrains.scala" % "sbt-task-timings" % "<version>")
 ```
-
-The plugin auto-activates on all projects. No `enablePlugins` call is needed.
 
 ## Aggregated timing report
 
