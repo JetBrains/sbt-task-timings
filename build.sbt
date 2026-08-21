@@ -79,6 +79,9 @@ lazy val plugin = (project in file("plugin"))
         "-Dsbt.task.timings.threshold=-1"
       )
     },
+    // Forward sbt.ivy.home explicitly so the plugin can be resolved on CI.
+    scriptedLaunchOpts ++= sys.props.get("sbt.ivy.home")
+      .map(ivyHome => s"-Dsbt.ivy.home=$ivyHome"),
     scriptedBufferLog := false
   )
 
