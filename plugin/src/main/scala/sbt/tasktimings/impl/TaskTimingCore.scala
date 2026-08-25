@@ -72,8 +72,9 @@ abstract class TaskTimingCore[Node <: AnyRef] {
 
   /** Starts the task's timer on the executing thread. */
   protected final def recordStart(task: Node): Unit = {
-    timings.put(task, new Timer)
-    ()
+    val timer = new Timer
+    timings.put(task, timer)
+    timer.start()
   }
 
   /**
@@ -81,8 +82,10 @@ abstract class TaskTimingCore[Node <: AnyRef] {
    * links it back to this task for name attribution.
    */
   protected final def recordStop(task: Node, continuation: Option[Node]): Unit = {
+    // Stamp before the lookup, for the same reason `recordStart` stamps after the insert.
+    val endNanos = System.nanoTime()
     Option(timings.get(task)).foreach { timer =>
-      timer.stop()
+      timer.stop(endNanos)
     }
 
     continuation.foreach { t =>
@@ -99,20 +102,25 @@ abstract class TaskTimingCore[Node <: AnyRef] {
    * that runs the task, so `threadId`/`threadName` identify that thread.
    */
   private class Timer {
-    val startNanos: Long = System.nanoTime()
     val threadId: Long = Thread.currentThread().getId
     val threadName: String = Thread.currentThread().getName
+    @volatile private var startNanos0: Long = 0L
     private var endNanos0: Long = 0L
-    private var stopped0: Boolean = false
+    @volatile private var stopped0: Boolean = false
 
-    def stop(): Unit = {
-      endNanos0 = System.nanoTime()
+    /** Stamps the start. Called by [[recordStart]] once the node is registered in `timings`. */
+    def start(): Unit = startNanos0 = System.nanoTime()
+
+    /** Stamps the end with a clock reading taken before the `timings` lookup. */
+    def stop(at: Long): Unit = {
+      endNanos0 = at
       stopped0 = true
     }
 
     def stopped: Boolean = stopped0
+    def startNanos: Long = startNanos0
     def endNanos: Long = endNanos0
-    def durationNanos: Long = endNanos0 - startNanos
+    def durationNanos: Long = endNanos0 - startNanos0
   }
 
   /**
