@@ -28,10 +28,10 @@ The plugin is cross-published for both sbt 1.x and sbt 2.x; the right artifact i
 automatically by the sbt version that resolves it, so the `addSbtPlugin` line below is the same
 either way.
 
-| sbt          | JDK    |
-|-------------|--------|
-| 1.x  | 11+    |
-| 2.x    | 17+    |
+| sbt   | JDK |
+|-------|-----|
+| 1.3+  | 11+ |
+| 2.x   | 17+ |
 
 The JDK floor differs by sbt version - the sbt 1.x artifact is JDK 11 bytecode, while the sbt 2.x
 artifact is JDK 17 bytecode (sbt 2 itself requires JDK 17+).
