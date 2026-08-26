@@ -1,9 +1,19 @@
 # Scripted Tests
 
-[sbt scripted tests](https://www.scala-sbt.org/1.x/docs/Testing-sbt-plugins.html) ([2.x](https://www.scala-sbt.org/2.x/docs/en/reference/scripted.html)) for `sbt-task-timings`. Each test runs a real sbt build in a sandbox and validates the plugin's timing report.
+> [!IMPORTANT]
+> **Scripted tests require JDK 17+.** sbt 2.0.7 refuses to start below 17, and one test uses Scala 
+3.8.4 which also requires JDK 17. 
+>
+> If your default JVM is older, note that sbt takes its JVM from `PATH`, **not** `JAVA_HOME` -
+> exporting `JAVA_HOME` will not work. Pass `-java-home` instead, which overrides both:
+>
+> ```bash
+> sbt -java-home "$(/usr/libexec/java_home -v 17)" +plugin/scripted   # macOS
+> sbt -java-home /path/to/jdk-17 +plugin/scripted                     # elsewhere
+> ```
 
-Every fixture runs against both sbt 1.12.11 and sbt 2.0.6 — the Scala version selects the sbt
-axis (2.12 → sbt 1.x, 3 → sbt 2.x).
+Every fixture runs against 3 sbt versions — 1.9.0, 1.13.0 and 2.0.7 — selected by the Scala
+version of the cross axis (2.12.20 → sbt 1.9.0, 2.12.21 → sbt 1.13.0, 3 → sbt 2.x).
 
 ## Tests
 
@@ -24,18 +34,17 @@ axis (2.12 → sbt 1.x, 3 → sbt 2.x).
 From the repository root:
 
 ```bash
-# Run all tests, on both sbt axes (sbt 1.12.11 and sbt 2.0.6)
+# Run all tests, on all three sbt versions (1.9.0, 1.13.0, 2.0.7)
 sbt +plugin/scripted
 
 # Run all tests on a single axis
-sbt "++2.12.21 plugin/scripted"   # sbt 1.x only
-sbt "++3.8.4 plugin/scripted"     # sbt 2.x only
+sbt "++2.12.20 plugin/scripted"   # sbt 1.9.0   (floor)
+sbt "++2.12.21 plugin/scripted"   # sbt 1.13.0
+sbt "++3.8.4 plugin/scripted"     # sbt 2.x
 
-# Run a single test (defaults to the sbt 1.x axis)
+# Run a single test (defaults to the sbt 1.13.0 axis)
 sbt "plugin/scripted sbt-task-timings/comparison-with-count-test"
 
 # Wildcard
 sbt "plugin/scripted sbt-task-timings/comparison*"
 ```
-
-The sbt 2.x requires JDK 17+.

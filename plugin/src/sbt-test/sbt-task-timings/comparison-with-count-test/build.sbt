@@ -16,7 +16,7 @@ lazy val root = (project in file("."))
 
       // sbt does not print a bare sys.error message inline (it's deferred to `last`), so always
       // log the reason first — log output is forwarded to the scripted console.
-      def fail(msg: String): Unit = {
+      def fail(msg: String): Nothing = {
         log.error(s"[compareWithSbtNativeCount] $msg")
         sys.error(s"[compareWithSbtNativeCount] $msg")
       }
@@ -34,11 +34,18 @@ lazy val root = (project in file("."))
       if (report.entries.isEmpty) fail(s"No entries found in timing report: $reportPath")
       log.info(s"[compareWithSbtNativeCount] Parsed ${report.entries.size} entries from plugin report.")
 
-      // Reference map: lowercase label -> expected count, per sbt major version.
+      // Reference map: lowercase label -> expected count, captured per exact sbt version.
       // Derived from sbt native -Dsbt.task.timings=true output for `root/test`
       // (see project/ExpectedCounts.scala). The <anon-*> entry is excluded.
-      val refMap: Map[String, Int] =
-        if (sbtVersion.value.startsWith("1.")) ExpectedCounts.sbt1 else ExpectedCounts.sbt2
+      val host = sbtVersion.value
+      val refMap: Map[String, Int] = ExpectedCounts.byVersion.getOrElse(
+        host,
+        fail(
+          s"""No reference counts captured for sbt $host. Generate them by running
+             |`sbt -Dsbt.task.timings=true -Dsbt.task.timings.threshold=-1 root/test` on that
+             |sbt version and adding the map to project/ExpectedCounts.scala.""".stripMargin
+        )
+      )
 
       // Filter out anonymous entries from plugin report
       val pluginEntries = report.entries.filterNot(_.name.startsWith("<anon-"))

@@ -1,20 +1,22 @@
 # Developing sbt-task-timings
 
-The plugin source lives in the `plugin` subproject and cross-builds for sbt 1.x (Scala 2.12) and
-sbt 2.x (Scala 3). A bare `compile`/`publishLocal`/`test` acts only on the default axis (Scala 2.12 /
-sbt 1.12.11); prefix with `+` to act on **both** axes.
+The plugin source lives in the `plugin` subproject and cross-builds over three axes, one per sbt
+version: sbt 1.9.0 (the supported floor), sbt 1.13.0 and sbt 2.0.7. A bare
+`compile`/`publishLocal`/`test` acts only on the default axis (Scala 2.12.21); prefix with `+` to
+act on **all three**.
 
-The recommended JDK for development is JDK 17. It works for both sbt 2.x, which requires JDK 17+, 
-and sbt 1.x, which targets JDK 11 bytecode via `-release 11` anyway.
+## JDK
 
+JDK 17 or newer is required for the scripted tests, and recommended for development. `compile`
+and `test` alone should also work on JDK 11+.
 
 ## Build and publish locally
 
 ```bash
-# Compile both axes
+# Compile all three axes
 sbt +plugin/compile
 
-# Publish both axes to the local repository
+# Publish all three axes to the local repository
 sbt +plugin/publishLocal
 ```
 
@@ -23,7 +25,7 @@ sbt +plugin/publishLocal
 ```bash
 sbt +plugin/test
 
-# Scripted tests on both axes (sbt 1.12.11 and sbt 2.0.6)
+# Scripted tests on all three sbt versions (1.9.0, 1.13.0, 2.0.7)
 sbt +plugin/scripted
 ```
 

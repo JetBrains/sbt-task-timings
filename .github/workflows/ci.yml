@@ -19,5 +19,5 @@ jobs:
       - uses: sbt/setup-sbt@v1
       - name: Unit tests (default axis)
         run: sbt plugin/test
-      - name: Scripted tests (sbt 1.x and sbt 2.x)
+      - name: Scripted tests (sbt 1.9.0, 1.13.0 and 2.x)
         run: sbt +plugin/scripted

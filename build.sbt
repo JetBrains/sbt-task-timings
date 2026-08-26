@@ -2,6 +2,15 @@ ThisBuild / scalaVersion := "2.12.21"
 
 val scala212 = "2.12.21"
 val scala3   = "3.8.4"
+// Adds a third cross axis whose only job is to run the scripted tests on the oldest sbt we
+// support (1.9.0). Nothing is published from it - see `publish / skip` below.
+val scala212Floor = "2.12.20"
+
+// 1.9.0 is the oldest sbt that can resolve a Maven-published plugin under sbt's current layout,
+// which is why it is the floor.
+val sbtFloor = "1.9.0"
+val sbt1     = "1.13.0"
+val sbt2     = "2.0.7"
 
 lazy val PublishingSettings: Seq[Def.Setting[?]] = Seq(
   organization := "org.jetbrains.scala",
@@ -37,6 +46,7 @@ lazy val root = (project in file("."))
   .aggregate(plugin)
   .settings(
     name := "sbt-task-timings-root",
+    crossScalaVersions := Nil,
     // disable publishing in the root project
     publish / skip := true,
     publishTo := None,
@@ -47,13 +57,28 @@ lazy val plugin = (project in file("plugin"))
   .settings(PublishingSettings)
   .settings(
     name := "sbt-task-timings",
-    crossScalaVersions := Seq(scala212, scala3),
+    crossScalaVersions := Seq(scala212Floor, scala212, scala3),
     pluginCrossBuild / sbtVersion := {
-      scalaBinaryVersion.value match {
-        case "2.12" => "1.12.11"
-        case _      => "2.0.6"
+      scalaVersion.value match {
+        case `scala212Floor` => sbtFloor
+        case `scala212`      => sbtFloor
+        case _               => sbt2
       }
     },
+    // Which sbt runs the scripted tests. Without it, this
+    // follows `pluginCrossBuild / sbtVersion` and both axes test on the floor.
+    scriptedSbt := {
+      scalaVersion.value match {
+        case `scala212Floor` => sbtFloor
+        case `scala212`      => sbt1
+        case _               => sbt2
+      }
+    },
+    // Both sbt 1.x axes build the same artifact name, so only one of them may publish.
+    publish / skip := (scalaVersion.value == scala212Floor),
+    // sbt copies `publish / skip` into `publishLocal / skip`, but scripted needs publishLocal:
+    // it puts the plugin into ~/.ivy2/local, and every test build reads it from there.
+    publishLocal / skip := false,
     // sbt 1.x artifacts stay JDK 11 compatible; sbt 2.x jars are JDK-17 bytecode.
     scalacOptions ++= (scalaBinaryVersion.value match {
       case "2.12" => Seq("-release", "11")

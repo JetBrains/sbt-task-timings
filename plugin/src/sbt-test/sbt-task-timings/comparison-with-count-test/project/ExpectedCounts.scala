@@ -7,8 +7,123 @@
  */
 object ExpectedCounts {
 
-  /** Derived from sbt 1.12.11 native output. */
-  val sbt1: Map[String, Int] = Map(
+  /** Derived from sbt 1.9.0 native output. */
+  val sbt190: Map[String, Int] = Map(
+    // count = 4
+    "allinputpathsandattributes" -> 4,
+    "inputfilestamps" -> 4,
+    // count = 3
+    "classpathconfiguration" -> 3,
+    "exportedproducts" -> 3,
+    "incoptions" -> 3,
+    "productdirectories" -> 3,
+    "products" -> 3,
+    "scalacoptions" -> 3,
+    "testlisteners" -> 3,
+    "unmanagedjars" -> 3,
+    // count = 2
+    "auxiliaryclassfiles" -> 2,
+    "bspreporter" -> 2,
+    "classpathentrydefinesclassvf" -> 2,
+    "compile" -> 2,
+    "compileanalysisfile" -> 2,
+    "compileanalysisfilename" -> 2,
+    "compileincremental" -> 2,
+    "compileincsetup" -> 2,
+    "compileinputs" -> 2,
+    "compileoptions" -> 2,
+    "compileoutputs" -> 2,
+    "compileprogress" -> 2,
+    "compilerreporter" -> 2,
+    "compilescalabackend" -> 2,
+    "compilesplit" -> 2,
+    "copyresources" -> 2,
+    "csrconfiguration" -> 2,
+    "csrresolvers" -> 2,
+    "dependencyclasspath" -> 2,
+    "dependencypicklepath" -> 2,
+    "dependencyresolution" -> 2,
+    "dependencyvirtualclasspath" -> 2,
+    "discoveredmainclasses" -> 2,
+    "discoveredsbtplugins" -> 2,
+    "dynamicfileoutputs" -> 2,
+    "earlycompileanalysisfile" -> 2,
+    "earlyoutputping" -> 2,
+    "externaldependencyclasspath" -> 2,
+    "externalhooks" -> 2,
+    "internaldependencyclasspath" -> 2,
+    "managedclasspath" -> 2,
+    "managedresources" -> 2,
+    "managedsources" -> 2,
+    "manipulatebytecode" -> 2,
+    "previouscompile" -> 2,
+    "resources" -> 2,
+    "sources" -> 2,
+    "testoptions" -> 2,
+    "unmanagedclasspath" -> 2,
+    "unmanagedresources" -> 2,
+    "unmanagedsources" -> 2,
+    // count = 1
+    "allcredentials" -> 1,
+    "alldependencies" -> 1,
+    "bootresolvers" -> 1,
+    "compilers" -> 1,
+    "credentials" -> 1,
+    "csrextracredentials" -> 1,
+    "csrextraprojects" -> 1,
+    "csrfallbackdependencies" -> 1,
+    "csrinterprojectdependencies" -> 1,
+    "csrlogger" -> 1,
+    "csrproject" -> 1,
+    "csrrecursiveresolvers" -> 1,
+    "definedtestnames" -> 1,
+    "definedtests" -> 1,
+    "dependencyclasspathfiles" -> 1,
+    "dependencypositions" -> 1,
+    "envvars" -> 1,
+    "executetests" -> 1,
+    "executionroots" -> 1,
+    "externalresolvers" -> 1,
+    "extraincoptions" -> 1,
+    "filetreeview" -> 1,
+    "forkoptions" -> 1,
+    "fullclasspath" -> 1,
+    "fullresolvers" -> 1,
+    "ivyconfiguration" -> 1,
+    "ivymodule" -> 1,
+    "ivysbt" -> 1,
+    "javacoptions" -> 1,
+    "javaoptions" -> 1,
+    "loadedtestframeworks" -> 1,
+    "managedfilestampcache" -> 1,
+    "modulesettings" -> 1,
+    "otherresolvers" -> 1,
+    "outputfilestamps" -> 1,
+    "projectdependencies" -> 1,
+    "projectdescriptors" -> 1,
+    "projectresolver" -> 1,
+    "publishto" -> 1,
+    "reusablestamper" -> 1,
+    "scalacompilerbridgebinaryjar" -> 1,
+    "scalacompilerbridgedependencyresolution" -> 1,
+    "scalainstance" -> 1,
+    "skip" -> 1,
+    "sourcepositionmappers" -> 1,
+    "state" -> 1,
+    "streams-manager" -> 1,
+    "tempscalatest" -> 1,
+    "test" -> 1,
+    "testexecution" -> 1,
+    "testgrouping" -> 1,
+    "testloader" -> 1,
+    "transitiveupdate" -> 1,
+    "unresolvedwarningconfiguration" -> 1,
+    "update" -> 1,
+    "updatecachename" -> 1
+  )
+
+  /** Derived from sbt 1.13.0 native output. */
+  val sbt1130: Map[String, Int] = Map(
     // count = 4
     "allinputpathsandattributes" -> 4,
     "inputfilestamps" -> 4,
@@ -122,8 +237,8 @@ object ExpectedCounts {
     "updatecachename" -> 1
   )
 
-  /** Derived from sbt 2.0.6 native output. */
-  val sbt2: Map[String, Int] = Map(
+  /** Derived from sbt 2.0.7 native output. */
+  val sbt207: Map[String, Int] = Map(
     // count = 5
     "inputfilestamps" -> 5,
     "allinputpathsandattributes" -> 5,
@@ -247,5 +362,11 @@ object ExpectedCounts {
     "unresolvedwarningconfiguration" -> 1,
     "update" -> 1,
     "updatecachename" -> 1
+  )
+
+  val byVersion: Map[String, Map[String, Int]] = Map(
+    "1.9.0"  -> sbt190,
+    "1.13.0" -> sbt1130,
+    "2.0.7"  -> sbt207,
   )
 }

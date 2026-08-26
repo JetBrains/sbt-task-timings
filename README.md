@@ -30,7 +30,7 @@ either way.
 
 | sbt   | JDK |
 |-------|-----|
-| 1.3+  | 11+ |
+| 1.9+  | 11+ |
 | 2.x   | 17+ |
 
 The JDK floor differs by sbt version - the sbt 1.x artifact is JDK 11 bytecode, while the sbt 2.x
