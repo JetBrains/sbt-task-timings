@@ -54,6 +54,13 @@ lazy val plugin = (project in file("plugin"))
         case _      => "2.0.6"
       }
     },
+    // sbt < 1.9 can only resolve Maven-published plugins under the legacy layout, where the
+    // artifact file names inside `<name>_2.12_1.0/` carry no cross-suffix. sbt 1.11.2+ defaults
+    // to publishing only the suffixed names, which older launchers request as
+    // `<name>-<version>.pom` and fail to find. Publishing legacy-style emits BOTH namings,
+    // so every sbt 1.x can resolve the plugin.
+    // Irrelevant for the sbt 2.x variant, which uses a plain `_sbt2_3` Maven artifact.
+    sbtPluginPublishLegacyMavenStyle := (scalaBinaryVersion.value == "2.12"),
     // sbt 1.x artifacts stay JDK 11 compatible; sbt 2.x jars are JDK-17 bytecode.
     scalacOptions ++= (scalaBinaryVersion.value match {
       case "2.12" => Seq("-release", "11")
