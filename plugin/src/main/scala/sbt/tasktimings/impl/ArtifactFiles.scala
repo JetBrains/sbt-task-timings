@@ -5,14 +5,18 @@ import java.nio.channels.Channels
 import java.nio.charset.StandardCharsets
 import java.nio.file.{Files, LinkOption, Path, Paths, StandardOpenOption}
 import java.nio.file.attribute.{AclEntry, AclEntryPermission, AclEntryType, AclFileAttributeView, FileAttribute, PosixFileAttributeView, PosixFilePermissions}
-import java.util.{Collections, EnumSet, UUID}
+import java.security.SecureRandom
+import java.util.{Collections, EnumSet}
 import scala.util.control.NonFatal
 
 /** Creates diagnostic files without exposing their contents to other local accounts. */
 private[impl] object ArtifactFiles {
+  private val random = new SecureRandom
+
   def write(content: String, artifact: TimingArtifact): File = {
+    val identifier = java.lang.Long.toUnsignedString(random.nextLong())
     val path = Paths.get(System.getProperty("java.io.tmpdir")).toAbsolutePath.resolve(
-      s"sbt-task-timings-${artifact.baseName}-${UUID.randomUUID()}.${artifact.extension}")
+      s"sbt-task-timings-${artifact.baseName}-$identifier.${artifact.extension}")
     writeNew(path, content)
     path.toFile
   }

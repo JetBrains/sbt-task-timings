@@ -31,8 +31,8 @@ class ArtifactFilesSpec extends AnyFunSuite {
         try {
           assert(first != second)
           for (path <- Seq(first, second)) {
-            assert(path.getFileName.toString.startsWith(s"sbt-task-timings-${artifact.baseName}-"))
-            assert(path.getFileName.toString.endsWith(s".${artifact.extension}"))
+            assert(path.getFileName.toString.matches(
+              s"sbt-task-timings-${artifact.baseName}-[0-9]+\\.${artifact.extension}"))
             assert(new String(Files.readAllBytes(path), StandardCharsets.UTF_8) == content)
             assertOwnerOnly(path)
           }

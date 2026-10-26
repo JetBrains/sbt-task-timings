@@ -180,7 +180,7 @@ duration shown for it in the aggregated report.
 
 ### Open in Perfetto with one click
 
-Next to the trace, the plugin writes a sibling `sbt-task-timings-trace-<millis>.html` launcher page with
+Next to the trace, the plugin writes a sibling `sbt-task-timings-trace-<unique-id>.html` launcher page with
 the trace JSON embedded inside it. Click its `file:///...html` link in the sbt output and press
 **Open in Perfetto**: the trace loads directly into [ui.perfetto.dev](https://ui.perfetto.dev) via
 Perfetto's `postMessage` deep-link API — the [approach from Perfetto's official
