@@ -1,0 +1,4 @@
+# Require a maintainer review for source changes and an administrator review for CI policy.
+* @JetBrains/scala-developers
+/.github/workflows/ @unkarjedy @vasilmkd
+/.github/CODEOWNERS @unkarjedy @vasilmkd
