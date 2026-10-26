@@ -5,7 +5,6 @@ import sbt.Def.ScopedKey
 import sbt.internal.SysProp
 import upickle.default.*
 
-import java.io.PrintWriter
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.mutable
 
@@ -222,15 +221,7 @@ abstract class TaskTimingCore[Node <: AnyRef] {
    * `file://` links can make it clickable.
    */
   private def writeArtifact(content: String, artifact: TimingArtifact): File = {
-    val outFile = new File(
-      System.getProperty("java.io.tmpdir"),
-      s"sbt-task-timings-${artifact.baseName}-${System.currentTimeMillis()}.${artifact.extension}")
-    val pw = new PrintWriter(outFile, "UTF-8")
-    try {
-      pw.print(content)
-    } finally {
-      pw.close()
-    }
+    val outFile = ArtifactFiles.write(content, artifact)
 
     if (isUnderScriptedTest) {
       System.setProperty(artifact.scriptedPropKey, outFile.getAbsolutePath)

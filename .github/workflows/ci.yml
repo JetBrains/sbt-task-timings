@@ -27,3 +27,19 @@ jobs:
         run: sbt +plugin/test
       - name: Scripted tests (sbt 1.9.0, 1.13.0 and 2.x)
         run: sbt +plugin/scripted
+
+  windows_artifact_files:
+    name: Diagnostic file permissions (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5.7.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: sbt/setup-sbt@v1.5.12
+      - name: Diagnostic file tests (all axes)
+        run: sbt "+plugin/testOnly sbt.tasktimings.impl.ArtifactFilesSpec"
