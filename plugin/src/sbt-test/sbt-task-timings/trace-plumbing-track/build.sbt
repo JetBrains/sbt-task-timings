@@ -33,10 +33,10 @@ def failOnDiffs(log: sbt.util.Logger, tag: String, diffs: Seq[String]): Unit =
     log.info(s"[$tag] PASSED")
   }
 
-def verifySummary(log: sbt.util.Logger, baseDir: java.io.File, tag: String, traceFile: java.io.File, expectedFile: String): Unit = {
+def verifySummary(log: sbt.util.Logger, baseDir: java.io.File, tag: String, traceFile: java.io.File, expectedFile: String, bounds: TimingBounds): Unit = {
   val actual = TraceCompare.fromTraceFile(traceFile)
   val expected = TraceCompare.readExpected(new java.io.File(baseDir, expectedFile))
-  failOnDiffs(log, tag, TraceCompare.diff(expected, actual, strict = true))
+  failOnDiffs(log, tag, TraceCompare.diff(expected, actual, bounds, strict = true))
 }
 
 lazy val root = (project in file("."))
@@ -62,7 +62,7 @@ lazy val root = (project in file("."))
       val log = streams.value.log
       val traceFile = loadTrace(log, "verifyFlagOff")
       val expectedFile = if (sbtVersion.value.startsWith("1.")) "expected-trace.json" else "expected-trace-sbt2.json"
-      verifySummary(log, baseDirectory.value, "verifyFlagOff", traceFile, expectedFile)
+      verifySummary(log, baseDirectory.value, "verifyFlagOff", traceFile, expectedFile, TimingBounds.forSbt(sbtVersion.value))
       failOnDiffs(log, "verifyFlagOff/routing", PlumbingTraceCheck.assertNoPlumbing(traceFile))
     },
 
@@ -72,11 +72,13 @@ lazy val root = (project in file("."))
       val expectedFile = if (sbtVersion.value.startsWith("1.")) "expected-trace.json" else "expected-trace-sbt2.json"
       // Same expected file as the flag-off phase: routing must not change WHICH slices exist,
       // their per-key counts, or their durations — only which track they are drawn on.
-      verifySummary(log, baseDirectory.value, "verifyFlagOn", traceFile, expectedFile)
+      val bounds = TimingBounds.forSbt(sbtVersion.value)
+      verifySummary(log, baseDirectory.value, "verifyFlagOn", traceFile, expectedFile, bounds)
       failOnDiffs(log, "verifyFlagOn/routing", PlumbingTraceCheck.assertPlumbingRouting(
         traceFile,
         scopedKey = "root / plumbDyn",
-        requiredMainDurationsMs = Seq(50.0, 150.0)
+        requiredMainDurationsMs = Seq(50.0, 150.0),
+        bounds = bounds
       ))
       // The launcher must carry the auto-expand startup command for the "sbt tasks" group.
       val htmlFile = new java.io.File(sys.props("sbt.task.timings.last.trace.html"))

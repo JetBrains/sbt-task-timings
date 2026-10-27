@@ -27,13 +27,13 @@ object TimingCompare {
 
   /**
    * Diff the expected entries (matched by lowercase label) against the report. Count must match
-   * exactly; total duration is allowed `count * toleranceMs`, avg/min/max `toleranceMs` each.
-   * Returns human-readable diff messages — empty means the report matches.
+   * exactly; avg/min/max must each fall inside `bounds` around the expected value, and the total
+   * duration inside `bounds.forSum`. Returns human-readable diff messages — empty means the report matches.
    */
   def diff(
       expected: ExpectedSummary,
       report: sbt.tasktimings.impl.TimingReport,
-      toleranceMs: Long = 15
+      bounds: TimingBounds
   ): Seq[String] = {
     val diffs = scala.collection.mutable.ListBuffer.empty[String]
 
@@ -45,16 +45,14 @@ object TimingCompare {
           if (entry.stat.count != e.count)
             diffs += s"'${e.name}': count expected=${e.count} actual=${entry.stat.count}"
 
-          def check(field: String, exp: Long, actual: Long, tolerance: Long): Unit = {
-            val d = math.abs(actual - exp)
-            if (d > tolerance)
-              diffs += s"'${e.name}': $field expected=${exp}ms actual=${actual}ms (tolerance=${tolerance}ms, diff=${d}ms)"
-          }
+          def check(field: String, exp: Long, actual: Long, accepted: TimingBounds): Unit =
+            if (!accepted.accepts(exp.toDouble, actual.toDouble))
+              diffs += s"'${e.name}': $field expected=${exp}ms actual=${actual}ms (accepted ${accepted.describe}, diff=${actual - exp}ms)"
 
-          check("duration", e.durationMs, entry.stat.duration, e.count * toleranceMs)
-          check("avg", e.avgMs, entry.stat.avg, toleranceMs)
-          check("min", e.minMs, entry.stat.min, toleranceMs)
-          check("max", e.maxMs, entry.stat.max, toleranceMs)
+          check("duration", e.durationMs, entry.stat.duration, bounds.forSum(e.count))
+          check("avg", e.avgMs, entry.stat.avg, bounds)
+          check("min", e.minMs, entry.stat.min, bounds)
+          check("max", e.maxMs, entry.stat.max, bounds)
       }
     }
 

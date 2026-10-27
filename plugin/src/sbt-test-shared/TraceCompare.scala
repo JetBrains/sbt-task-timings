@@ -64,19 +64,22 @@ object TraceCompare {
     read[Summary](readText(file))
 
   /**
-   * Compare `expected` against `actual`, returning human-readable diffs (empty ⇒ match). Every key listed in `expected`
-   * must be present with the matching `name` and `occurrences`, and durations lining up (sorted, pairwise) within a fixed
-   * 15ms tolerance. Matching the exact count also catches a slice landing under the wrong key: if a `Def.taskDyn` continuation
-   * fails to attach to its named parent and falls back to `<anon-…>`, the parent ends up with fewer slices than expected and the diff fails.
+   * Compares the expected summary with the actual one and returns a list of differences.
+   * An empty list means they match.
    *
-   * @param strict controls what happens to scoped keys present in `actual` but NOT in `expected`:
-   *   - `true`: each is reported as an unexpected entry diff. Use this to assert that the plugin
-   *     emitted exactly the listed keys and nothing else — e.g. that a threshold filtered all
-   *     sub-threshold noise, or that a specific task was absent.
-   *   - `false` (default): they are ignored.
+   * For every scoped key in `expected`, the actual trace must have the same key with:
+   *  - the same `name`,
+   *  - the same number of slices (`occurrences`),
+   *  - slice durations that match the expected ones. Both lists are sorted and compared
+   *    pair by pair, and each actual duration must be inside `bounds` around the expected one.
+   *
+   * @param strict   what to do with scoped keys that are in `actual` but not in `expected`.
+   *                 `true`: report each one as a difference. Use this to check that the plugin wrote
+   *                 exactly the listed keys and nothing else, for example that a threshold removed all
+   *                 small tasks, or that one task is not in the trace at all.
+   *                 `false` (default): ignore them.
    */
-  def diff(expected: Summary, actual: Summary, strict: Boolean = false): Seq[String] = {
-    val toleranceMs = 15.0
+  def diff(expected: Summary, actual: Summary, bounds: TimingBounds, strict: Boolean = false): Seq[String] = {
     val exp = expected.entries.map(e => e.scopedKey -> e).toMap
     val act = actual.entries.map(e => e.scopedKey -> e).toMap
     val diffs = scala.collection.mutable.ListBuffer.empty[String]
@@ -106,8 +109,8 @@ object TraceCompare {
         diffs += s"'$k': duration sample size expected=${ed.size} actual=${ad.size}"
       } else {
         ed.zip(ad).foreach { case (x, y) =>
-          if (math.abs(x - y) > toleranceMs)
-            diffs += f"'$k': duration ${y}%.1fms not within ${toleranceMs}%.1fms of expected ${x}%.1fms"
+          if (!bounds.accepts(x, y))
+            diffs += f"'$k': duration ${y}%.1fms outside ${bounds.describe} of expected ${x}%.1fms"
         }
       }
     }

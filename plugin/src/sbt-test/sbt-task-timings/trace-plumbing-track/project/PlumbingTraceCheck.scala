@@ -7,8 +7,6 @@ object PlumbingTraceCheck {
   /** Mirrors the plugin's offset: plumbing tid = real tid + 2^20 (kept within Perfetto's 32-bit tid range). */
   val PlumbingTidOffset: Long = 1L << 20
 
-  private val ToleranceMs = 15.0
-
   private def readText(file: java.io.File): String = {
     val src = scala.io.Source.fromFile(file)(scala.io.Codec.UTF8)
     try src.mkString
@@ -58,13 +56,19 @@ object PlumbingTraceCheck {
    * NOT hardcoded: whether a micro instance crosses the 1ms cap depends on machine timing, so the
    * assertion derives the expected class of each slice from its actual emitted duration.
    *
-   * `requiredMainDurationsMs` pins the scenario's known heavyweight instances (they must appear
-   * among the mains within tolerance), and at least one plumbing slice must exist so the run actually exercised the routing.
+   * At least one plumbing slice must exist, otherwise the run never exercised the routing.
+   *
+   * @param scopedKey               the scoped key whose slices are checked, e.g. `root / plumbDyn`
+   * @param requiredMainDurationsMs the sleeps of the task body and its continuation, in milliseconds.
+   *                                Each one must show up as a main slice (never as plumbing). This
+   *                                proves the routing only moved the tiny internal slices and did
+   *                                not lose or reroute the real work.
    */
   def assertPlumbingRouting(
       traceFile: java.io.File,
       scopedKey: String,
-      requiredMainDurationsMs: Seq[Double]
+      requiredMainDurationsMs: Seq[Double],
+      bounds: TimingBounds
   ): Seq[String] = {
     val evs = events(traceFile)
     val diffs = scala.collection.mutable.ListBuffer.empty[String]
@@ -98,8 +102,8 @@ object PlumbingTraceCheck {
     // The scenario's heavyweight instances must be among the mains.
     val mainDurs = mains.map(_("dur").num / 1000.0)
     requiredMainDurationsMs.foreach { x =>
-      if (!mainDurs.exists(y => math.abs(x - y) <= ToleranceMs))
-        diffs += f"'$scopedKey': no main slice within ${ToleranceMs}%.1fms of expected ${x}%.1fms (mains: ${mainDurs.sorted.mkString(", ")})"
+      if (!mainDurs.exists(y => bounds.accepts(x, y)))
+        diffs += f"'$scopedKey': no main slice inside ${bounds.describe} of expected ${x}%.1fms (mains: ${mainDurs.sorted.mkString(", ")})"
     }
     if (plumbing.isEmpty)
       diffs += s"'$scopedKey': no plumbing slice at all — the scenario did not exercise the routing"
