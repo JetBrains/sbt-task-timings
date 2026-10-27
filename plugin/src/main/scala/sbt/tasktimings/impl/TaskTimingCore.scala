@@ -5,6 +5,8 @@ import sbt.Def.ScopedKey
 import sbt.internal.SysProp
 import upickle.default.*
 
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 import scala.collection.mutable
 
@@ -221,7 +223,9 @@ abstract class TaskTimingCore[Node <: AnyRef] {
    * `file://` links can make it clickable.
    */
   private def writeArtifact(content: String, artifact: TimingArtifact): File = {
-    val outFile = ArtifactFiles.write(content, artifact)
+    val outPath = Files.createTempFile(s"sbt-task-timings-${artifact.baseName}-", s".${artifact.extension}")
+    Files.write(outPath, content.getBytes(StandardCharsets.UTF_8))
+    val outFile = outPath.toFile
 
     if (isUnderScriptedTest) {
       System.setProperty(artifact.scriptedPropKey, outFile.getAbsolutePath)
