@@ -68,7 +68,8 @@ lazy val root = (project in file("."))
       log.info(s"[verifyTimings] Parsed ${report.entries.size} entries from plugin report.")
 
       val expected = TimingCompare.readExpected(new java.io.File(baseDir, "expected-timings.json"))
-      val diffs = TimingCompare.anonEntries(report) ++ TimingCompare.diff(expected, report)
+      val diffs = TimingCompare.anonEntries(report) ++
+        TimingCompare.diff(expected, report, TimingBounds.forSbt(sbtVersion.value))
 
       if (diffs.nonEmpty) {
         diffs.foreach(d => log.error(s"[verifyTimings] $d"))

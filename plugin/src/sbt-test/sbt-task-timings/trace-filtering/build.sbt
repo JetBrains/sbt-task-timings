@@ -18,7 +18,7 @@ def expectedFileName(base: String, sbtV: String): String =
   if (sbtV.startsWith("1.")) s"$base.json" else s"$base-sbt2.json"
 
 // Verify the latest trace against a committed expected file. `strict` forbids unexpected scoped keys.
-def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expectedFile: String, strict: Boolean): Unit = {
+def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expectedFile: String, strict: Boolean, bounds: TimingBounds): Unit = {
   def fail(msg: String): Unit = {
     log.error(s"[$tag] $msg")
     sys.error(s"[$tag] $msg")
@@ -32,7 +32,7 @@ def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expect
   val actual = TraceCompare.fromTraceFile(traceFile)
 
   val expected = TraceCompare.readExpected(new java.io.File(baseDir, expectedFile))
-  val diffs = TraceCompare.diff(expected, actual, strict)
+  val diffs = TraceCompare.diff(expected, actual, bounds, strict)
   if (diffs.nonEmpty) {
     diffs.foreach(d => log.error(s"[$tag] $d"))
     fail(s"FAILED with ${diffs.size} diff(s) against $expectedFile: ${diffs.mkString("; ")}")
@@ -69,9 +69,9 @@ lazy val root = (project in file("."))
     // non-strict: at unit=us fine plumbing also survives, so only assert flipTaskUs + anchorTaskUs kept.
     verifyMicrosKeepsFlip := verifyTrace(
       streams.value.log, baseDirectory.value, "verifyMicrosKeepsFlip",
-      expectedFileName("expected-micros", sbtVersion.value), strict = false),
+      expectedFileName("expected-micros", sbtVersion.value), strict = false, TimingBounds.forSbt(sbtVersion.value)),
 
     verifyMillisDropsFlip := verifyTrace(
       streams.value.log, baseDirectory.value, "verifyMillisDropsFlip",
-      expectedFileName("expected-millis", sbtVersion.value), strict = true)
+      expectedFileName("expected-millis", sbtVersion.value), strict = true, TimingBounds.forSbt(sbtVersion.value))
   )

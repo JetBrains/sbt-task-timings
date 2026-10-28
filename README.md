@@ -1,7 +1,9 @@
 # sbt-task-timings
 
-> ⚠️ **Work in progress.** This plugin is still in active development and in the testing phase.
-> Any feedback is more than welcome.
+> ⚠️ **Experimental diagnostic tool.** This plugin is primarily used to investigate sbt build
+> and IntelliJ project import performance. Support and contributions are handled on a best effort
+> basis, with no commitments to response times, compatibility, future features, or release schedules.
+> This plugin has not been verified on Windows. Issues and pull requests are welcome. 
 
 An sbt plugin that records task execution times and writes outputs after each command: an
 aggregated JSON timing report, a timeline trace in Chrome Trace Event Format, and a one-click
@@ -178,7 +180,7 @@ duration shown for it in the aggregated report.
 
 ### Open in Perfetto with one click
 
-Next to the trace, the plugin writes a sibling `sbt-task-timings-trace-<millis>.html` launcher page with
+Next to the trace, the plugin writes a sibling `sbt-task-timings-trace-<unique-id>.html` launcher page with
 the trace JSON embedded inside it. Click its `file:///...html` link in the sbt output and press
 **Open in Perfetto**: the trace loads directly into [ui.perfetto.dev](https://ui.perfetto.dev) via
 Perfetto's `postMessage` deep-link API — the [approach from Perfetto's official

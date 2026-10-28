@@ -9,7 +9,7 @@ val runSumGate    = taskKey[Unit]("Entry point that triggers sumGateDyn")
 val config        = taskKey[Unit]("Set sbt.task.timings.unit=ms, threshold=100")
 val verifySumGate = taskKey[Unit]("unit=ms, threshold=100: sumGateDyn key sums >100 -> ALL its instances present (incl. the sub-threshold 50ms continuation)")
 
-def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expectedFile: String): Unit = {
+def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expectedFile: String, bounds: TimingBounds): Unit = {
   def fail(msg: String): Unit = {
     log.error(s"[$tag] $msg")
     sys.error(s"[$tag] $msg")
@@ -23,7 +23,7 @@ def verifyTrace(log: sbt.util.Logger, baseDir: java.io.File, tag: String, expect
   val actual = TraceCompare.fromTraceFile(traceFile)
 
   val expected = TraceCompare.readExpected(new java.io.File(baseDir, expectedFile))
-  val diffs = TraceCompare.diff(expected, actual, strict = true)
+  val diffs = TraceCompare.diff(expected, actual, bounds, strict = true)
   if (diffs.nonEmpty) {
     diffs.foreach(d => log.error(s"[$tag] $d"))
     fail(s"FAILED with ${diffs.size} diff(s) against $expectedFile: ${diffs.mkString("; ")}")
@@ -47,6 +47,7 @@ lazy val root = (project in file("."))
 
     verifySumGate := verifyTrace(
       streams.value.log, baseDirectory.value, "verifySumGate",
-      if (sbtVersion.value.startsWith("1.")) "expected-trace.json" else "expected-trace-sbt2.json"
+      if (sbtVersion.value.startsWith("1.")) "expected-trace.json" else "expected-trace-sbt2.json",
+      TimingBounds.forSbt(sbtVersion.value)
     )
   )
