@@ -1,8 +1,8 @@
 # Scripted Tests
 
 > [!IMPORTANT]
-> **Scripted tests require JDK 17+.** sbt 2.0.7 refuses to start below 17, and one test uses Scala 
-3.8.4 which also requires JDK 17. 
+> **Scripted tests require JDK 17+.** sbt 2.0.12 refuses to start below 17, and one test uses Scala
+3.8.4 which also requires JDK 17.
 >
 > If your default JVM is older, note that sbt takes its JVM from `PATH`, **not** `JAVA_HOME` -
 > exporting `JAVA_HOME` will not work. Pass `-java-home` instead, which overrides both:
@@ -12,8 +12,10 @@
 > sbt -java-home /path/to/jdk-17 +plugin/scripted                     # elsewhere
 > ```
 
-Every fixture runs against 3 sbt versions — 1.9.0, 1.13.0 and 2.0.7 — selected by the Scala
-version of the cross axis (2.12.20 → sbt 1.9.0, 2.12.21 → sbt 1.13.0, 3 → sbt 2.x).
+Every fixture runs against 3 sbt versions — 1.9.0, 1.13.1 and 2.0.12 — selected by the Scala
+version of the cross axis (2.12.20 → sbt 1.9.0, 2.12.21 → sbt 1.13.1, 3.8.4 → sbt 2.0.12).
+The plugin's compilation baselines remain sbt 1.9.0 and 2.0.7; the scripted test runtimes
+are selected independently.
 
 ## Tests
 
@@ -34,15 +36,15 @@ version of the cross axis (2.12.20 → sbt 1.9.0, 2.12.21 → sbt 1.13.0, 3 → 
 From the repository root:
 
 ```bash
-# Run all tests, on all three sbt versions (1.9.0, 1.13.0, 2.0.7)
+# Run all tests, on all three sbt versions (1.9.0, 1.13.1, 2.0.12)
 sbt +plugin/scripted
 
 # Run all tests on a single axis
 sbt "++2.12.20 plugin/scripted"   # sbt 1.9.0   (floor)
-sbt "++2.12.21 plugin/scripted"   # sbt 1.13.0
-sbt "++3.8.4 plugin/scripted"     # sbt 2.x
+sbt "++2.12.21 plugin/scripted"   # sbt 1.13.1
+sbt "++3.8.4 plugin/scripted"     # sbt 2.0.12
 
-# Run a single test (defaults to the sbt 1.13.0 axis)
+# Run a single test (defaults to the sbt 1.13.1 axis)
 sbt "plugin/scripted sbt-task-timings/comparison-with-count-test"
 
 # Wildcard
