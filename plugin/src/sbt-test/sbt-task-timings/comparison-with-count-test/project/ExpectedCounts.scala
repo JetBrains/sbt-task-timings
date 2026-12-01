@@ -1,5 +1,5 @@
 /**
- * Reference maps of sbt-native task label counts for `root/test`, per sbt major version.
+ * Reference maps of sbt-native task label counts for `root/test`, per sbt version.
  * Lowercase label -> expected count. The <anon-*> entries are excluded.
  *
  * Each map is derived from the native `-Dsbt.task.timings=true -Dsbt.task.timings.threshold=-1`
@@ -122,7 +122,7 @@ object ExpectedCounts {
     "updatecachename" -> 1
   )
 
-  /** Derived from sbt 1.13.0 native output. */
+  /** Derived from sbt 1.13.0 and 1.13.1 native output; both produce the same counts. */
   val sbt1130: Map[String, Int] = Map(
     // count = 4
     "allinputpathsandattributes" -> 4,
@@ -237,7 +237,7 @@ object ExpectedCounts {
     "updatecachename" -> 1
   )
 
-  /** Derived from sbt 2.0.7 native output. */
+  /** Derived from sbt 2.0.7 and 2.0.12 native output; both produce the same counts. */
   val sbt207: Map[String, Int] = Map(
     // count = 5
     "inputfilestamps" -> 5,
@@ -367,6 +367,8 @@ object ExpectedCounts {
   val byVersion: Map[String, Map[String, Int]] = Map(
     "1.9.0"  -> sbt190,
     "1.13.0" -> sbt1130,
+    "1.13.1" -> sbt1130,
     "2.0.7"  -> sbt207,
+    "2.0.12" -> sbt207,
   )
 }

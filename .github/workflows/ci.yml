@@ -25,5 +25,5 @@ jobs:
       - uses: sbt/setup-sbt@v1.5.12
       - name: Unit tests (all axes)
         run: sbt +plugin/test
-      - name: Scripted tests (sbt 1.9.0, 1.13.0 and 2.x)
+      - name: Scripted tests (sbt 1.9.0, 1.13.1 and 2.0.12)
         run: sbt +plugin/scripted

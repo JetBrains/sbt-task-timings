@@ -9,8 +9,10 @@ val scala212Floor = "2.12.20"
 // 1.9.0 is the oldest sbt that can resolve a Maven-published plugin under sbt's current layout,
 // which is why it is the floor.
 val sbtFloor = "1.9.0"
-val sbt1     = "1.13.0"
-val sbt2     = "2.0.7"
+val sbt1     = "1.13.1"
+val sbt2     = "2.0.12"
+// Keep the sbt 2 compilation baseline while testing against the current release.
+val sbt2Baseline = "2.0.7"
 
 lazy val PublishingSettings: Seq[Def.Setting[?]] = Seq(
   organization := "org.jetbrains.scala",
@@ -62,7 +64,7 @@ lazy val plugin = (project in file("plugin"))
       scalaVersion.value match {
         case `scala212Floor` => sbtFloor
         case `scala212`      => sbtFloor
-        case _               => sbt2
+        case _               => sbt2Baseline
       }
     },
     // Which sbt runs the scripted tests. Without it, this
