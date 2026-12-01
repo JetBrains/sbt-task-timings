@@ -1,21 +1,21 @@
 {
-  "name": "Maintainer reviews with code-owner bypass",
+  "name": "Maintainer reviews with writer bypass",
   "target": "branch",
   "enforcement": "active",
   "bypass_actors": [
     {
-      "actor_id": 3989292,
-      "actor_type": "User",
+      "actor_id": 4,
+      "actor_type": "RepositoryRole",
       "bypass_mode": "pull_request"
     },
     {
-      "actor_id": 7115459,
-      "actor_type": "User",
+      "actor_id": 2,
+      "actor_type": "RepositoryRole",
       "bypass_mode": "pull_request"
     },
     {
-      "actor_id": 33667003,
-      "actor_type": "User",
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
       "bypass_mode": "pull_request"
     }
   ],
